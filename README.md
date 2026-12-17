@@ -37,35 +37,9 @@ Rules Kit은 AI 에이전트가 더 다양한 SmartThings 자동화를 작성할
 <details>
 <summary>이 자동화가 어떻게 동작할 수 있나요?</summary>
 
-```mermaid
-flowchart TD
-    S["습도 안내 스위치를 조작합니다<br/>꺼짐 ↔ 켜짐"]
-
-    subgraph rule1["Rule 1"]
-        R["세 방의 습도를 비교합니다"]
-        R --> L["거실 45%"]
-        R --> B["침실 55%"]
-        R --> W["욕실 65%"]
-        L --> T["욕실용 문장 서식을 골라<br/>세 방의 습도와 함께 RK Text로 보냅니다"]
-        B --> T
-        W --> T
-    end
-
-    P["RK Text가 평균 습도 55%를 계산하고<br/>안내 문장을 만듭니다"]
-
-    subgraph rule2["Rule 2"]
-        C["문장이 완성됐다는 신호를 받습니다"]
-        C --> D["완성된 문장을 스피커로 보냅니다"]
-    end
-
-    S --> rule1 --> P --> rule2 --> A(["스피커가 한 번 읽어 줍니다"])
-    classDef device fill:#eff6f3,stroke:#43826f,color:#174b3b
-    classDef selected fill:#fff3d6,stroke:#d4a037,color:#795000
-    classDef child fill:#eaf2ff,stroke:#4c76b9,color:#163d75
-    class S,L,B,A device
-    class W,T selected
-    class R,P,C,D child
-```
+<p align="center">
+  <img src="docs/images/rules-kit-humidity-ko.png" width="350" alt="습도 안내 스위치를 켜거나 끄면 Rule 1이 거실 45%, 침실 55%, 욕실 65%를 비교합니다. RK Text가 평균 55%와 가장 습한 욕실을 안내하는 문장을 만들면 Rule 2가 스피커로 한 번 방송합니다.">
+</p>
 
 첫 번째 Rule은 가장 습한 방에 맞는 문장 서식을 골라 세 방의 습도와 함께 RK Text에 보냅니다. 욕실이 가장 습하다면 아래 두 자리에 각각 세 방의 평균과 욕실 습도가 들어갑니다.
 
@@ -109,7 +83,7 @@ flowchart TD
 
 - SmartThings Edge를 지원하는 허브와 SmartThings 앱
 - [Rules Kit 설치용 WoongT 채널 초대 링크](https://bestow-regional.api.smartthings.com/invite/wvjJz49AaNjk)
-- [SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli)를 실행할 수 있는 AI 에이전트
+- [SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli)를 실행할 수 있는 AI 에이전트 · [처음이라면 여기부터](#4-에이전트에게-부탁하기)
 
 > 💡 AI 에이전트는 자동화를 작성하거나 수정할 때만 필요합니다. 방 습도를 알려 줄 때마다 토큰이나 크레딧을 쓸 필요는 없어요.
 
@@ -146,6 +120,48 @@ SmartThings 앱에서 허브가 있는 장소를 선택하고 `기기 추가 →
 > 💡 자녀 기기 한 대에 **변수 20개**를 쓸 수 있습니다. 이미 자녀 기기가 있다면 `변수 현황판`에서 빈 변수를 확인하세요. 자동화를 만들 때마다 기기를 추가할 필요는 없습니다.
 
 ## 4. 에이전트에게 부탁하기
+
+> [!TIP]
+> ### AI 에이전트나 SmartThings CLI가 처음이신가요?
+>
+> **CLI 설치부터 에이전트에게 맡겨 보세요.** Codex, Claude Code, Gemini CLI처럼 내 컴퓨터에서 명령을 실행할 수 있는 에이전트라면 우리 집 기기를 찾고, 내 승인을 받아 자동화를 SmartThings에 저장할 수 있습니다.
+
+<details>
+<summary><strong>처음 시작하기 · CLI 설치와 기기 조회 요청문 펼치기</strong></summary>
+
+> CLI 설치 없이 ChatGPT나 Claude 채팅창에서 자동화를 만들고 싶다면 [SmartThings Rules Copilot(STRC)](https://github.com/WoongTs/st-rules-copilot)도 사용할 수 있습니다.
+
+#### 우리 집 SmartThings 연결하기
+
+[SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli)는 컴퓨터에서 SmartThings 기기와 자동화를 관리하는 공식 도구입니다. 설치부터 에이전트에게 부탁해 보세요.
+
+```text
+내 컴퓨터에 SmartThings CLI가 설치되어 있는지 확인해 줘.
+없다면 공식 설치 방법을 확인하고 설치를 도와줘.
+```
+
+설치가 끝났다면 우리 집 기기를 조회해 보세요.
+
+```text
+SmartThings CLI로 우리 집에 등록된 기기를 방별로 정리해서 보여 줘.
+기기나 자동화는 변경하지 마.
+```
+
+브라우저에 로그인 화면이 나타나면 삼성 계정으로 직접 로그인하세요. 비밀번호, 인증 코드, 토큰은 채팅에 입력하지 마세요.
+
+**우리 집 기기 목록이 보이면 연결이 끝났습니다.**
+
+#### 자동화 작성을 맡기기 전에
+
+어떤 기기를 사용할지, 언제 저장하고 시험할지 미리 정해 두면 좋습니다.
+
+```text
+어떤 기기를 써야 할지 확실하지 않으면 먼저 물어봐 줘.
+저장하기 전에 자동화가 어떻게 동작할지 설명해 줘.
+저장할 때와 실제 기기로 시험할 때 각각 내 승인을 받아 줘.
+```
+
+</details>
 
 ### 4-1 · Rules Kit 소개하기
 
@@ -263,53 +279,6 @@ SmartThings Rules API에 맞춰 다음 자동화의 초안을 작성해 줘.
 <summary>습도값이 없거나 0%이면 어떻게 되나요?</summary>
 
 [습도 안내 예제](docs/agent-guide.md#8-write-and-save-rules)는 세 방의 습도가 모두 필요합니다. 한 곳이라도 값이 없으면 방송을 건너뜁니다. <strong>0%는 유효한 값</strong>이므로 평균에 포함합니다.
-
-</details>
-
-<details>
-<summary>💡 AI 에이전트나 SmartThings CLI가 처음이신가요?</summary>
-
-자동화를 만들어 달라고 했더니 긴 코드만 답변으로 받으셨나요?
-
-컴퓨터에서 명령을 실행할 수 있는 AI 에이전트라면 우리 집 기기를 찾고, 작성한 자동화를 SmartThings에 저장하는 일까지 맡길 수 있습니다.
-
-#### 어떤 AI를 사용하면 되나요?
-
-Codex, Claude Code, Gemini CLI처럼 내 컴퓨터에서 명령을 실행할 수 있는 에이전트를 사용하세요.
-
-> CLI 설치 없이 ChatGPT나 Claude 채팅창에서 자동화를 만들고 싶다면 [SmartThings Rules Copilot(STRC)](https://github.com/WoongTs/st-rules-copilot)도 사용할 수 있습니다.
-
-#### 우리 집 SmartThings 연결하기
-
-[SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli)는 컴퓨터에서 SmartThings 기기와 자동화를 관리하는 공식 도구입니다. 설치부터 에이전트에게 부탁해 보세요.
-
-```text
-내 컴퓨터에 SmartThings CLI가 설치되어 있는지 확인해 줘.
-없다면 공식 설치 방법을 확인하고 설치를 도와줘.
-```
-
-설치가 끝났다면 우리 집 기기를 조회해 보세요.
-
-```text
-SmartThings CLI로 우리 집에 등록된 기기를 방별로 정리해서 보여 줘.
-기기나 자동화는 변경하지 마.
-```
-
-브라우저에 로그인 화면이 나타나면 삼성 계정으로 직접 로그인하세요. 비밀번호, 인증 코드, 토큰은 채팅에 입력하지 마세요.
-
-**우리 집 기기 목록이 보이면 연결이 끝났습니다.**
-
-#### 자동화 작성을 맡기기 전에
-
-어떤 기기를 사용할지, 언제 저장하고 시험할지 미리 정해 두면 좋습니다.
-
-```text
-어떤 기기를 써야 할지 확실하지 않으면 먼저 물어봐 줘.
-저장하기 전에 자동화가 어떻게 동작할지 설명해 줘.
-저장할 때와 실제 기기로 시험할 때 각각 내 승인을 받아 줘.
-```
-
-이제 [4장 처음으로 돌아가](#4-에이전트에게-부탁하기) 에이전트에게 Rules Kit을 소개해 주세요.
 
 </details>
 
@@ -543,35 +512,9 @@ The report uses **one RK Text device and one variable**. RK Text calculates the 
 <details>
 <summary>How does this automation work?</summary>
 
-```mermaid
-flowchart TD
-    S["Toggle the Humidity Report switch<br/>Off ↔ On"]
-
-    subgraph rule1["Rule 1"]
-        R["Compare the three readings"]
-        R --> L["Living room 45%"]
-        R --> B["Bedroom 55%"]
-        R --> W["Bathroom 65%"]
-        L --> T["Pick the bathroom template and send it<br/>to RK Text with all three readings"]
-        B --> T
-        W --> T
-    end
-
-    P["RK Text calculates the average (55%)<br/>and fills in the template"]
-
-    subgraph rule2["Rule 2"]
-        C["Wait for RK Text to finish"]
-        C --> D["Send the finished message to the speaker"]
-    end
-
-    S --> rule1 --> P --> rule2 --> A(["The speaker reads it once"])
-    classDef device fill:#eff6f3,stroke:#43826f,color:#174b3b
-    classDef selected fill:#fff3d6,stroke:#d4a037,color:#795000
-    classDef child fill:#eaf2ff,stroke:#4c76b9,color:#163d75
-    class S,L,B,A device
-    class W,T selected
-    class R,P,C,D child
-```
+<p align="center">
+  <img src="docs/images/rules-kit-humidity-en.png" width="420" alt="Toggling the switch starts Rule 1. It compares the living room (45%), bedroom (55%), and bathroom (65%). RK Text composes a report with the 55% average and the bathroom as the most humid room. Rule 2 plays it once.">
+</p>
 
 Rule 1 picks the template for the most humid room and sends it to RK Text along with all three readings. When the bathroom has the highest reading, the two expressions below give you the average and the bathroom reading.
 
@@ -615,7 +558,7 @@ The Rule decides when to read the inputs. The child processes each command once 
 
 - The SmartThings app and a hub that supports SmartThings Edge
 - [WoongT channel invitation for Rules Kit](https://bestow-regional.api.smartthings.com/invite/wvjJz49AaNjk)
-- An AI agent that can run the [SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli)
+- An AI agent that can run the [SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli) · [New to this? Start here](#4-build-your-first-automation)
 
 > 💡 You only need the agent to write or edit the automation. You won’t spend tokens or credits every time you check the humidity.
 
@@ -652,6 +595,46 @@ For the humidity report, you only need one text composer. Open `Rules Kit` and t
 > 💡 Each child has **20 variable slots**. Check the `Variable dashboard` for free slots before adding another device. You can use the same child for multiple automations.
 
 ### 4. Build your first automation
+
+> [!TIP]
+> ### New to AI agents or the SmartThings CLI?
+>
+> **Ask your agent to help you install the CLI.** Agents like Codex, Claude Code, and Gemini CLI can run commands on your computer, find your devices, and save Rules to SmartThings with your approval.
+
+<details>
+<summary><strong>Get started · Show prompts to install the CLI and find your devices</strong></summary>
+
+> To build automations in ChatGPT or Claude without installing the CLI, try [SmartThings Rules Copilot (STRC)](https://github.com/WoongTs/st-rules-copilot).
+
+##### Connect to SmartThings
+
+The [SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli) is the official command-line tool for managing SmartThings devices and automations. Your agent can help you install it.
+
+```text
+Check whether the SmartThings CLI is installed on this computer.
+If it’s missing, walk me through the official installation instructions.
+```
+
+Once it’s installed, try a read-only request.
+
+```text
+Use the SmartThings CLI to list the devices in my home, grouped by room.
+Leave all devices and automations unchanged.
+```
+
+If a browser window opens, sign in with your Samsung account. Keep passwords, verification codes, and tokens out of the chat.
+
+**Once you see your devices, you’re connected.**
+
+##### Decide when the agent should ask for approval
+
+```text
+If you’re unsure which device to use, ask me first.
+Explain what the automation will do before you save it.
+Get my approval to save it and ask separately before testing it on my devices.
+```
+
+</details>
 
 #### 4-1 · Give your agent the Rules Kit guide
 
@@ -770,49 +753,6 @@ Once you’ve approved the test, try the following.
 <summary>What if a reading is missing or zero?</summary>
 
 The [humidity example](docs/agent-guide.md#8-write-and-save-rules) skips the announcement if any of the three readings is missing. **0% is a valid reading** and counts toward the average.
-
-</details>
-
-<details>
-<summary>💡 New to AI agents or the SmartThings CLI?</summary>
-
-Asked for an automation and got a wall of JSON? An agent that can run commands on your computer can also find your devices and save the Rules to SmartThings with your approval.
-
-##### Which agent can I use?
-
-Choose an agent that can run commands locally, such as Codex, Claude Code, or Gemini CLI.
-
-> To build automations in ChatGPT or Claude without installing the CLI, try [SmartThings Rules Copilot (STRC)](https://github.com/WoongTs/st-rules-copilot).
-
-##### Connect to SmartThings
-
-The [SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli) is the official command-line tool for managing SmartThings devices and automations. Your agent can help you install it.
-
-```text
-Check whether the SmartThings CLI is installed on this computer.
-If it’s missing, walk me through the official installation instructions.
-```
-
-Once it’s installed, try a read-only request.
-
-```text
-Use the SmartThings CLI to list the devices in my home, grouped by room.
-Leave all devices and automations unchanged.
-```
-
-If a browser window opens, sign in with your Samsung account. Keep passwords, verification codes, and tokens out of the chat.
-
-**Once you see your devices, you’re connected.**
-
-##### Decide when the agent should ask for approval
-
-```text
-If you’re unsure which device to use, ask me first.
-Explain what the automation will do before you save it.
-Get my approval to save it and ask separately before testing it on my devices.
-```
-
-Now [go back to the start of section 4](#4-build-your-first-automation) and give your agent the Rules Kit guide.
 
 </details>
 
