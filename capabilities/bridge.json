@@ -1,0 +1,98 @@
+{
+  "name": "Bridge",
+  "attributes": {
+    "status": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "children": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "commands": {
+    "addText": {
+      "arguments": [],
+      "name": "addText"
+    },
+    "refreshChildren": {
+      "arguments": [],
+      "name": "refreshChildren"
+    },
+    "createChild": {
+      "arguments": [
+        {
+          "name": "key",
+          "optional": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "kind",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "text",
+              "calculator"
+            ]
+          }
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "unit",
+          "optional": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "name": "createChild"
+    },
+    "addCalculator": {
+      "arguments": [],
+      "name": "addCalculator"
+    }
+  }
+}

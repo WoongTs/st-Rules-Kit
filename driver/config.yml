@@ -1,0 +1,7 @@
+name: 'Rules Kit'
+packageKey: '@@PACKAGE_KEY@@'
+description: 'Store values, perform calculations, and compose text for SmartThings automations.'
+vendorSupportInformation: 'WoongTs'
+permissions:
+  lan: {}
+  discovery: {}

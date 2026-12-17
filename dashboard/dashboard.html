@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rules Kit</title>
+<link rel="icon" href="data:,">
+<style>@@STYLE@@</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sticky">
+    <div class="bar">
+      <div><h1></h1><small><time></time></small></div>
+      <div>
+        <button id="rules" aria-expanded="false" aria-controls="rulesPanel">Rules</button>
+        <button id="search" aria-expanded="false" aria-controls="query">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg>
+        </button>
+        <button id="refresh">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+        </button>
+      </div>
+    </div>
+    <label id="query" hidden><input type="search" autocomplete="off"></label>
+    <nav>
+      <button data-filter="all" aria-pressed="true"><span></span><b></b></button>
+      <button data-filter="calculator" aria-pressed="false"><span></span><b></b></button>
+      <button data-filter="text" aria-pressed="false"><span></span><b></b></button>
+      <button data-filter="issue" aria-pressed="false"><span></span><b></b></button>
+    </nav>
+  </div>
+  <aside id="rulesPanel" hidden>
+    <div><strong></strong><a href="https://account.smartthings.com/tokens" target="_blank" rel="noopener noreferrer"></a></div>
+    <p id="permissions"></p>
+    <div><label><input id="pat" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="SmartThings PAT"></label>
+      <button id="lookup" disabled></button></div>
+    <p id="trust"></p>
+  </aside>
+  <p id="ruleStatus" role="status" hidden></p>
+  <p id="operation" role="status" hidden></p>
+  <p id="error" role="alert" hidden></p>
+  <main data-slots="@@SLOTS@@"></main>
+  <p id="empty" role="status"></p>
+</div>
+<template id="card">
+  <section>
+    <header>
+      <span class="symbol">
+        <svg class="calcIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 7h6M9 12h.3m5.4 0h.3M9 17h.3m5.4 0h.3"/></svg>
+        <svg class="textIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 18l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3zM8 8h8M8 13h5"/></svg>
+      </span>
+      <h2></h2>
+      <button class="used" aria-expanded="false"><b></b> / <span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </header>
+    <div class="free" hidden><p></p><div></div></div>
+    <p class="alert" hidden></p>
+  </section>
+</template>
+<template id="slot">
+  <details class="slot">
+    <summary>
+      <span class="tag"></span><span class="name"></span><span class="result"></span><time class="age"></time>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+  </details>
+</template>
+<script>@@SCRIPT@@</script>
+</body>
+</html>
