@@ -4,11 +4,18 @@
 
 ## 처리 경로
 
-- [Lua 연산기](../driver/src/variables.lua)와 [TS 미리보기](../lib/preview.ts)는 `mean`, `add`, `multiply`, `min`, `max`에 맵 전체를 사용한다. `subtract`와 `divide`는 정확히 `left`, `right` 두 키를 요구한다. 문구 생성기는 표시 전용 숫자가 집계에 섞이지 않도록 연산기에는 이 두 값만 보낸다.
+- [Lua 연산기](../driver/src/variables.lua)와 [TS 미리보기](../lib/preview.ts)는 `mean`, `add`, `multiply`, `min`, `max`에 맵 전체를 사용한다. `subtract`와 `divide`는 정확히 `left`, `right` 두 키를 요구한다. 문구 명령의 `operation`을 지정한 경우 `{{result}}`는 `left`와 `right`만 사용한다. `none`이면 별도 연산 없이 서식 안의 수식과 입력을 처리한다.
 - [Lua 수식](../driver/src/formula.lua)과 [TS 수식](../lib/formula.ts)은 `min`, `max`, `mean`을 같은 집계 코드로 처리한다. `abs`와 `clamp`는 수식 전용이다. 함수는 이름 뒤에 여는 괄호가 올 때만 인식하므로 `min` 같은 입력 키도 유지된다. 상하한이 뒤집힌 `clamp`와 허용하지 않은 호출은 `bad_formula`다.
-- 전체 수식은 256바이트, 64토큰, 깊이 8까지다. 허브는 해석한 명령열 16개를 캐시한다. 각 호출은 새 입력으로 평가한다. 함수는 숫자식을 받아 숫자를 반환한다. 최종 비교는 바깥에서 한 번만 하므로 기존 결과 형식 판정과 [현황판 참조 검사](../dashboard/dashboard-rules.mjs)를 유지한다.
+- 개별 수식은 256바이트, 64토큰, 깊이 8까지다. 허브는 해석한 명령열 16개를 캐시한다. 각 호출은 새 입력으로 평가한다. 함수는 숫자식을 받아 숫자를 반환한다. 최종 비교는 바깥에서 한 번만 하므로 기존 결과 형식 판정과 [현황판 참조 검사](../dashboard/dashboard-rules.mjs)를 유지한다.
 - 평균은 전체 합을 개수로 나눈다. 두 값의 평균을 차례로 누적하지 않는다. 합이 숫자 범위를 넘으면 가장 큰 절댓값으로 나눈 뒤 평균을 구하고 원래 크기로 환산한다. 최솟값과 최댓값은 첫 입력으로 초기화한다.
 - 맵 순서에 따른 소수 오차를 줄이기 위해 3개 이상인 합계·평균·곱은 Lua와 TypeScript에서 같은 키 순서로 계산한다. 영문 키의 대소문자를 구분하고 ASCII 순서로 정렬한다. 식의 인자는 작성 순서를 따른다.
+
+## 수식 템플릿
+
+- [슬롯 처리기](../driver/src/slots.lua)는 `renderText`와 `renderMessage`에 수식 계산기의 `templateNumber`를 전달한다. [로컬 미리보기](../lib/slots.ts)도 같은 방식으로 수식에 사용한 측정값의 단위를 확인한다. 명령 이름, 인자 순서, 출력 형식은 그대로다.
+- `{{room}}`은 입력을 그대로 치환하고 `{{mean(a,b,c):1}}`은 수식을 계산한 뒤 기존 숫자 서식을 적용한다. 문구 수식은 산술식과 숫자 함수만 받는다. 비교식과 계산기의 출력 형식 선택자는 허용하지 않는다. 값으로 전달된 문자열은 다시 해석하지 않는다.
+- 명령마다 입력 맵을 검증하고 사용한 이름을 하나의 집합에 모은다. 제목과 본문의 치환 및 모든 수식 평가를 마친 뒤에만 `unused_key`를 검사한다. 독립된 `formula` 명령은 계속 단일 수식에서 모든 입력을 사용해야 한다.
+- 중괄호나 자릿수 오류는 `bad_token`, 수식 문법 오류는 `bad_formula`다. 계산 중 오류가 나면 해당 오류를 그대로 반환한다. 일부만 완성한 제목이나 본문은 저장하지 않는다.
 
 ## 단위와 오류 처리
 
@@ -22,4 +29,4 @@
 
 1. [연산 목록](../lib/preview.ts)에서 [Capability 정의](../capabilities/model.mjs)가 `compute`, `renderText`, `renderMessage`의 허용 목록을 생성한다. 문구 명령은 `none`도 허용한다. [내장 가이드](../guides/guide.mjs)의 역할별 문법을 수정할 때는 사용 설명서와 [예시 검사](../tests/slot-driver.test.mjs)도 함께 갱신한다.
 2. [Lua 시험](../tests/slots.lua)과 [TS 시험](../tests/slots.test.ts)에서 세 번째 입력, 잘못된 인자, 중첩 함수, 캐시, 반올림·비교, 단위 불일치, 문구용 별도 숫자를 확인한다. 새 실험을 할 때만 별도 실험실의 정의·가이드·판정기를 같은 버전으로 맞춘다.
-3. [배포 시](maintenance.md#업데이트) `strc.calculator`와 `strc.composer`의 열거값에 `min`, `max`가 모두 반영됐는지 확인한다. 허브별 새 가이드와 이전 `bindings.state` 전환 상태를 확인하고 실제 기기에서 3개 이상 입력 전달과 결과를 확인한다. 기존 Rule의 일괄 변경은 필요하지 않다.
+3. [배포 시](maintenance.md#업데이트) `strc.calculator`와 `strc.composer`의 열거값에 `min`, `max`가 모두 반영됐는지 확인한다. 문구 생성기 `templateSyntax.value`의 `{{mean(` 예시와 이전 `bindings.state` 전환 상태를 확인하고 실제 기기에서 3개 이상 입력 전달과 결과를 확인한다. 기존 Rule의 일괄 변경은 필요하지 않다.

@@ -78,12 +78,11 @@ local function compile(source)
   return program
 end
 
-function M.evaluate(source, values)
-  local n, err = vars.validate(values)
-  if not n then return nil, err end
+-- The caller validates the map once and owns the set of referenced inputs.
+local function run(source, values, used, numericOnly)
   local code = compile(source)
-  if not code then return nil, "bad_formula" end
-  local stack, used = {}, {}
+  if not code or (numericOnly and comparisons[code[#code]]) then return nil, "bad_formula" end
+  local stack = {}
   for _, t in ipairs(code) do
     if type(t) == "number" then stack[#stack+1] = t
     elseif type(t) == "table" then
@@ -103,9 +102,10 @@ function M.evaluate(source, values)
       stack[first] = result
     elseif t:sub(1,1) == "$" then
       local name = t:sub(2)
-      if values[name] == nil then return nil, "unbound" end
-      if type(values[name]) ~= "number" then return nil, "not_number" end
-      stack[#stack+1], used[name] = values[name] * 1.0, true
+      local value = rawget(values, name)
+      if value == nil then return nil, "unbound" end
+      if type(value) ~= "number" then return nil, "not_number" end
+      stack[#stack+1], used[name] = value * 1.0, true
     elseif t == "neg" then stack[#stack] = -stack[#stack]
     else
       local b = table.remove(stack)
@@ -118,8 +118,21 @@ function M.evaluate(source, values)
       end
     end
   end
+  return stack[1]
+end
+
+function M.templateNumber(source, values, used)
+  return run(source, values, used, true)
+end
+
+function M.evaluate(source, values)
+  local n, err = vars.validate(values)
+  if not n then return nil, err end
+  local used = {}
+  local value, reason = run(source, values, used, false)
+  if value == nil then return nil, reason end
   for k in pairs(values) do if not used[k] then return nil, "unused_key" end end
-  if type(stack[1]) == "boolean" then return {booleanResult = stack[1]} end
-  return {numberResult = stack[1]}
+  if type(value) == "boolean" then return {booleanResult = value} end
+  return {numberResult = value}
 end
 return M

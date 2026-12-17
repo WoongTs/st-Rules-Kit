@@ -53,25 +53,46 @@ export function numberText(n: number, places?: number): string {
   return mantissa.replace(/\.?0+$/, "") + "e" + (e < 0 ? "-" : "+") + String(Math.abs(e)).padStart(2, "0");
 }
 
-export function renderTemplates(texts: string[], values: Bindings, slot = false, calculated = false): string[] | Problem {
-  const pattern = slot ? /\{\{([A-Za-z][A-Za-z0-9_]*(?::[0-3])?)\}\}/g : token;
+type TemplateNumber = (source: string, values: Bindings, used: Set<string>, index: number) => number;
+
+export function renderTemplates(texts: string[], values: Bindings, slot = false, calculated = false,
+  resolve?: (source: string, used: Set<string>, index: number) => number): string[] | Problem {
+  const pattern = slot ? /\{\{([^{}]*)\}\}/g : token;
   for (const [index, text] of texts.entries()) {
     if (/\{\{\{|\}\}\}/.test(text) || /\{\{|\}\}/.test(text.replace(pattern, ""))) {
       return { code: "bad_token", index };
     }
   }
   const used = new Set<string>(calculated ? ["left", "right"] : []);
-  let missing: Problem | undefined;
+  let problem: Problem | undefined;
   const rendered = texts.map((text, index) => text.replace(pattern, (match, spec: string) => {
-    const [key, places] = spec.split(":");
-    if (!values.has(key)) missing ??= { code: "unbound", index, key };
+    if (problem) return match;
+    const [key, places, extra] = spec.split(":", 3);
+    if (!key || extra !== undefined || (places !== undefined && !/^[0-3]$/.test(places))) {
+      problem = {code:"bad_token", index};
+      return match;
+    }
+    const precision = places === undefined ? undefined : Number(places);
+    if (!keyPattern.test(key)) {
+      if (!resolve) {
+        problem = {code:"bad_token", index};
+        return match;
+      }
+      try {
+        return numberText(resolve(key, used, index), precision);
+      } catch (error) {
+        problem = {code: error instanceof Error ? error.message : "bad_formula", index};
+        return match;
+      }
+    }
+    if (!values.has(key)) problem = { code: "unbound", index, key };
     used.add(key);
     const value = values.get(key);
     if (value === undefined) return match;
-    if (places !== undefined && typeof value !== "number") missing ??= { code: "not_number", index, key };
-    return typeof value === "number" ? numberText(value, places === undefined ? undefined : Number(places)) : String(value);
+    if (places !== undefined && typeof value !== "number") problem = { code: "not_number", index, key };
+    return typeof value === "number" ? numberText(value, precision) : String(value);
   }));
-  if (missing) return missing;
+  if (problem) return problem;
   if (calculated && !used.has("result")) return { code: "unused_result" };
   const index = rendered.findIndex(text => !/[^ \t\r\n\f\v]/.test(text));
   if (index !== -1) return { code: "empty_text", index };
@@ -123,17 +144,21 @@ export function calculate(operation: string, raw: unknown): Result<{ numberResul
   return r.ok ? {ok:true, value:{numberResult:r.value}} : r;
 }
 
-export function compose(operation: string, texts: string[], raw: unknown): Result<{textResult:string} | {title:string; body:string}> {
+export function compose(operation: string, texts: string[], raw: unknown,
+  templateNumber?: TemplateNumber): Result<{textResult:string} | {title:string; body:string}> {
   const values = bindings(raw);
   if (typeof values === "string") return fail(values);
+  let display = values;
   if (operation !== "none") {
     if (values.has("result")) return fail("result_collision");
     if (!values.has("left") || !values.has("right")) return fail("arity");
     const r = calculate(operation, { left: values.get("left"), right: values.get("right") });
     if (!r.ok) return r;
-    values.set("result", r.value.numberResult);
+    // Only a plain {{result}} placeholder refers to this generated value.
+    display = new Map(values).set("result", r.value.numberResult);
   }
-  const rendered = renderTemplates(texts, values, true, operation !== "none");
+  const rendered = renderTemplates(texts, display, true, operation !== "none",
+    templateNumber && ((source,used,index)=>templateNumber(source,values,used,index)));
   if (!Array.isArray(rendered)) return fail(rendered.code);
   return { ok: true, value: texts.length === 1 ? { textResult: rendered[0] } : { title: rendered[0], body: rendered[1] } };
 }

@@ -40,7 +40,7 @@ end
 
 -- Validate the templates before substitution. Braces or percent signs in an
 -- inserted value are literal, even when they look like another variable.
-local function render(texts, values, operation)
+local function render(texts, values, operation, templateNumber)
   local count, reason = validate(values)
   if not count then return nil, reason end
   local pattern = operation and "{{([^{}]*)}}" or token
@@ -62,9 +62,17 @@ local function render(texts, values, operation)
   end
   local function replace(spec)
     if problem then return "" end
-    local key, places = spec:match("^(" .. key_pattern .. "):([0-3])$")
-    if not key then key = spec:match("^" .. key_pattern .. "$") end
-    if not key then problem = "bad_token"; return "" end
+    local key, places = spec:match("^([^:]+):([0-3])$")
+    if not key then
+      if spec == "" or spec:find(":", 1, true) then problem = "bad_token"; return "" end
+      key = spec
+    end
+    if not key:match("^" .. key_pattern .. "$") then
+      if not templateNumber then problem = "bad_token"; return "" end
+      local number, err = templateNumber(key, values, used)
+      if number == nil then problem = err; return "" end
+      return format_number(number, places)
+    end
     local value = rawget(values, key)
     if key == "result" and derived ~= nil then value = derived end
     if value == nil then problem = "unbound"; return "" end
@@ -164,9 +172,9 @@ function variables.calculate(operation, values)
 end
 variables.compute = variables.calculate
 
-function variables.compose(operation, texts, values)
+function variables.compose(operation, texts, values, templateNumber)
   if type(operation) ~= "string" then return nil, "unsupported_operation" end
-  return render(texts, values, operation)
+  return render(texts, values, operation, templateNumber)
 end
 
 -- Positional command boundary. Lua would otherwise discard surplus arguments.

@@ -2,6 +2,11 @@
   "name": "rules-kit",
   "version": "1.1.0",
   "description": "SmartThings Edge driver for persistent variables, calculations and text",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WoongTs/st-Rules-Kit.git"
+  },
   "private": true,
   "type": "module",
   "engines": {

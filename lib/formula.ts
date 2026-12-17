@@ -1,4 +1,4 @@
-import { aggregate, arithmetic, bindings } from "./preview.ts";
+import { aggregate, arithmetic, bindings, type Bindings } from "./preview.ts";
 
 // An absent measure is a scalar. A device may have only partial metadata.
 export type Measure = { quantity?: string; unit?: string };
@@ -43,16 +43,12 @@ const cmp = new Map<string, (a:number,b:number)=>boolean>([
 
 // Same restricted grammar and precedence as driver/src/formula.lua. Preview also
 // checks quantity/units on the expression tree, before sending numeric values.
-export function formula(source: string, raw: unknown, facts?: Measures, outputUnit?: string,
-  warn?: (code:string)=>void) {
-  const input = bindings(raw);
-  if (typeof input === "string") throw Error(input);
-  const values = input;
+function run(source: string, values: Bindings, used: Set<string>, numericOnly: boolean,
+  facts?: Measures, warn?: (code:string)=>void) {
   const invalid = (): never => { throw Error("bad_formula"); };
   if (!/^[\x09-\x0d\x20-\x7e]{1,256}$/.test(source)) invalid();
   const tokens = source.match(/[A-Za-z][A-Za-z0-9_]*|\d+\.\d+|\d+|<=|>=|==|!=|\S/g) ?? [];
   if (tokens.length > 64) invalid();
-  const used = new Set<string>();
   let i = 0;
   // Finish syntax validation before looking up operands, just like the Edge cache.
   type Read = () => Term;
@@ -128,6 +124,7 @@ export function formula(source: string, raw: unknown, facts?: Measures, outputUn
   }
   const left = expr(1,0);
   const test = cmp.get(tokens[i]);
+  if (test && numericOnly) invalid();
   if (test) i++;
   const right = test && expr(1,0);
   if (i !== tokens.length) invalid();
@@ -138,8 +135,22 @@ export function formula(source: string, raw: unknown, facts?: Measures, outputUn
     if (a.measure && b.measure) units("compare",a.measure,b.measure,warn);
     flag = test(a.n,b.n);
   }
+  return {number: a.n, flag, unit: test || !a.measure ? "-" : a.measure.unit};
+}
+
+// A text command checks all references together, including the title and body.
+export function templateNumber(source:string, values:Bindings, used:Set<string>,
+  facts?: Measures, warn?: (code:string)=>void) {
+  return run(source, values, used, true, facts, warn).number;
+}
+
+export function formula(source: string, raw: unknown, facts?: Measures, outputUnit?: string,
+  warn?: (code:string)=>void) {
+  const values = bindings(raw);
+  if (typeof values === "string") throw Error(values);
+  const used = new Set<string>();
+  const {number, flag, unit} = run(source, values, used, false, facts, warn);
   if (used.size !== values.size) throw Error("unused_key");
-  const unit = test || !a.measure ? "-" : a.measure.unit;
   if (facts && unit && unit !== outputUnit) warn?.("unit_mismatch");
-  return flag === undefined ? { numberResult: a.n } : { booleanResult: flag };
+  return flag === undefined ? { numberResult: number } : { booleanResult: flag };
 }

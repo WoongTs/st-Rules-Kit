@@ -185,6 +185,60 @@ test("quantity checks apply to arithmetic and formulas before rendering",()=>{
     code=>warnings.push(code))).toMatchObject({ok:true,value:{numberResult:2200}});
   expect(warnings).toContain("unverified_product_unit");
 });
+test("text formulas share inputs, formatting and the original label values",()=>{
+  const readings={a:45,b:55,c:65};
+  const render=(template:string,inputs:object=readings,op="none")=>
+    evaluateSlot("text","renderText",["varA","report",op,"Report",template,inputs]);
+  expect(render("평균 {{mean(a,b,c):0}}%, 최고 {{max(a,b,c):0}}%")).toMatchObject({
+    ok:true,value:{textResult:"평균 55%, 최고 65%"}
+  });
+  expect(render("{{max(a,b,c) - min(a,b,c):1}} / {{abs(a-b) / 4:2}}")).toMatchObject({
+    value:{textResult:"20.0 / 2.50"}
+  });
+  expect(render("{{clamp((a+b)*2,0,100):3}} {{-c:1}}",{a:30,b:40,c:0}))
+    .toMatchObject({value:{textResult:"100.000 0.0"}});
+  expect(render("{{result}} {{left + right + extra:0}}",{left:2,right:4,extra:6},"mean"))
+    .toMatchObject({value:{textResult:"3 12"}});
+  const pair=evaluateSlot("text","renderMessage",["varT","summary","none","Summary",
+    "{{room}} {{mean(a,b):1}}%", "{{max(b,c)}}% {{flag}}",
+    {...readings,room:"{{1/0}}",flag:false}]);
+  expect(pair).toMatchObject({ok:true,value:{title:"{{1/0}} 50.0%",body:"65% false"}});
+});
+
+test("template formulas enforce numeric grammar and validate all fields together",()=>{
+  const run=(source:string,values:object={})=>evaluateSlot("text","renderText",
+    ["varA","summary","none","Summary","{{"+source+"}}",values]);
+  for (const source of ["a>b","int(3)","bool(a>b)","argmax(a,b)","max(3)","(1+2",
+      "1+".repeat(32)+"1","(".repeat(9)+"1"+")".repeat(9)," ".repeat(256)+"1"])
+    expect(run(source),source).toEqual({ok:false,error:"bad_formula"});
+  for(const source of ["","a+b:4","1+2:","a:1:2","{x}"])
+    expect(run(source),source).toEqual({ok:false,error:"bad_token"});
+  expect(run("mean(a,b,c)",{a:45,b:55})).toEqual({ok:false,error:"unbound"});
+  expect(run("mean(a,b)",{a:45,b:"55"})).toEqual({ok:false,error:"not_number"});
+  expect(run("a+b",{a:45,b:55,c:0})).toEqual({ok:false,error:"unused_key"});
+  expect(run("10/0")).toEqual({ok:false,error:"divide_by_zero"});
+  expect(run("a*2",{a:1e308})).toEqual({ok:false,error:"nonfinite"});
+  const pair=evaluateSlot("text","renderMessage",["varT","summary","none","Summary",
+    "평균 {{mean(a,b)}}", "비율 {{a/b:2}}",{a:45,b:0}]);
+  expect(pair).toEqual({ok:false,error:"divide_by_zero"});
+});
+
+test("preview checks measurements inside text formulas without assigning a result unit to the text",()=>{
+  const action=sample();
+  const args=action.command.commands[0].arguments;
+  args[2]={string:"none"};
+  args[4]={string:"평균 {{mean(left,right):1}}"};
+  args[5]={string:"차이 {{abs(left-right):1}}"};
+  const result=previewSlot(action,dest,facts);
+  expect(result).toMatchObject({ok:true,published:{title:"평균 23.8",body:"차이 0.5"}});
+  expect(result).not.toMatchObject(withWarning("unit_mismatch"));
+  const mixed=previewSlot(action,dest,[facts[0],{...facts[1],quantity:"humidity",unit:"%"}]);
+  expect(mixed).toMatchObject({ok:true,warnings:expect.arrayContaining([
+    {code:"quantity_mismatch",path:"arguments[4]"},
+    {code:"unit_mismatch",path:"arguments[5]"}
+  ])});
+});
+
 test("no implicit operand coercion, precision overflow, source collisions, or invalid roles",()=>{
   const run=(op:string,template:string,values:object)=>evaluateSlot("text","renderText",["varA","v",op,"label",template,values]);
   expect(run("none","{{v:1}}",{v:"1"})).toMatchObject({error:"not_number"});

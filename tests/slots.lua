@@ -261,6 +261,53 @@ do
   assert(composer.snapshot().varA.value=="38 / 100")
 end
 
+do
+  local io = storage()
+  local composer = Slots.new("text",io,layout)
+  local function render(template,values,operation)
+    return composer.execute("renderText",{"varF","report",operation or "none","Report",template,values})
+  end
+  local function message(a,b,c)
+    return composer.execute("renderMessage",{"varT","summary","none","Summary",
+      "{{room}} {{mean(a,b):1}}%", "{{max(b,c)}}% {{flag}}",
+      {a=a,b=b,c=c,room="{{1/0}}",flag=false}})
+  end
+  local report="평균 {{mean(a,b,c):0}}%, 최고 {{max(a,b,c):0}}%"
+  assert(render(report,{a=45,b=55,c=65}))
+  assert(io.results["content.varF"]=="평균 55%, 최고 65%")
+  assert(render(report,{a=0,b=0,c=0}))
+  assert(io.results["content.varF"]=="평균 0%, 최고 0%" and io.results["sequence.varF"]==2)
+  assert(render("{{max(a,b,c) - min(a,b,c):1}} / {{abs(a-b) / 4:2}}",{a=45,b=55,c=65}))
+  assert(io.results["content.varF"]=="20.0 / 2.50")
+  assert(render("{{clamp((a+b)*2,0,100):3}} {{-c:1}}",{a=30,b=40,c=0}))
+  assert(io.results["content.varF"]=="100.000 0.0")
+  assert(render("{{result}} {{left + right + extra:0}}",{left=2,right=4,extra=6},"mean"))
+  assert(io.results["content.varF"]=="3 12")
+  assert(message(45,55,65))
+  local notice=io.results["notice.varT"]
+  assert(notice.title=="{{1/0}} 50.0%" and notice.body=="65% false")
+  local before=#io.events
+  reject("unbound",message(45,55,nil))
+  assert(#io.events==before and io.results["sequence.varT"]==1)
+  assert(state(composer,"varT")=="!unbound")
+  for _,source in ipairs({"a>b","int(3)","bool(a>b)","argmax(a,b)","max(3)","(1+2",
+      string.rep("1+",32).."1",string.rep("(",9).."1"..string.rep(")",9),string.rep(" ",256).."1"}) do
+    reject("bad_formula",render("{{"..source.."}}",{}))
+  end
+  for _,source in ipairs({"","a+b:4","1+2:","a:1:2","{x}"}) do
+    reject("bad_token",render("{{"..source.."}}",{}))
+  end
+  reject("unbound",render(report,{a=45,b=55}))
+  reject("not_number",render(report,{a=45,b="55",c=65}))
+  reject("unused_key",render("{{a+b}}",{a=45,b=55,c=0}))
+  reject("divide_by_zero",render("{{10/0}}",{}))
+  reject("nonfinite",render("{{a*2}}",{a=1e308}))
+  assert(#io.events==before and io.results["sequence.varF"]==5)
+  assert(render(report,{a=45,b=55,c=65}))
+  assert(io.results["sequence.varF"]==6)
+  assert(Slots.new("text",io,layout).snapshot().varF.value=="평균 55%, 최고 65%")
+end
+
 local f = require "formula"
 local function num(src,v) return assert(f.evaluate(src,v or {})).numberResult end
 assert(num("-(3+2)*4 + 10/2")==-15)

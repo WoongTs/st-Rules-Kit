@@ -33,9 +33,9 @@ local function evaluate(command, args, selector)
     return {integerResult=math.tointeger(whole)}
   end
   if type(args[5]) ~= "string" then return nil, "bad_text" end
-  if command == "renderText" then return vars.compose(op, {textResult=args[5]}, value) end
+  if command == "renderText" then return vars.compose(op, {textResult=args[5]}, value, formula.templateNumber) end
   if type(args[6]) ~= "string" then return nil, "bad_text" end
-  local result, err = vars.compose(op, {title=args[5], body=args[6]}, value)
+  local result, err = vars.compose(op, {title=args[5], body=args[6]}, value, formula.templateNumber)
   if result then return {messageResult=result} end
   return nil, err
 end

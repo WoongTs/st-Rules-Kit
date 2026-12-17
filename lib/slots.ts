@@ -1,7 +1,7 @@
 import { checkVariableAuthoring, sourceMeasure, type SourceFact } from "./authoring.ts";
 import { readOperands, type VariableReport } from "./check.ts";
 import { calculate, compose, record } from "./preview.ts";
-import { commonMeasure, formula, units, type Measure } from "./formula.ts";
+import { commonMeasure, formula, templateNumber, units, type Measure } from "./formula.ts";
 import { calculatorOutputs, selectOutput, ids, protocol, roles, slotCommands, layout, slotAddress, type Role, type SlotCommand } from "./slot-model.ts";
 
 const fail = (error: string) => ({ok:false as const, error});
@@ -11,7 +11,7 @@ const label = (s:unknown, max:number) => typeof s === "string" && /\S/.test(s) &
 const validCommand = (command:string):command is SlotCommand => Object.hasOwn(slotCommands, command);
 
 export function evaluateSlot(role: Role, command:string, args:readonly unknown[], measures?:Map<string,Measure>,
-  warn?: (code:string)=>void) {
+  warn?: (code:string, argument?:number)=>void) {
   if (!validCommand(command) || !Object.hasOwn(roles,role) || !roles[role].includes(command)) return fail("bad_role");
   if (args.length !== slotCommands[command].length) return fail("arity");
   const [slot,key,operation,title,unit] = args;
@@ -26,7 +26,8 @@ export function evaluateSlot(role: Role, command:string, args:readonly unknown[]
     const compute = command === "compute";
     const result = compute ? calculate(operation,values) : role==="calculator" ?
       {ok:true as const,value:formula(expression,values,measures,unit as string,warn)} :
-      compose(operation,args.slice(4,-1) as string[],values);
+      compose(operation,args.slice(4,-1) as string[],values,
+        (source,inputs,used,index)=>templateNumber(source,inputs,used,measures,code=>warn?.(code,4+index)));
     if (result.ok && measures && (compute || role==="text") && operation !== "none" && record(values)) {
       // Text templates may also contain numeric display fields (e.g. a limit).
       const pair = operation === "subtract" || operation === "divide";
@@ -162,8 +163,9 @@ export function previewSlot(action:unknown, evidence:SlotEvidence, facts:readonl
     if (fact.type === "number") measures.set(source.key,sourceMeasure(fact));
   }
   if(multipleWriters) audit.warnings.push({code:"multiple_writers",path:"arguments[0]"});
-  const warn=(code:string)=>{
-    if(!audit.warnings.some(w=>w.code===code)) audit.warnings.push({code,path:"arguments[2]"});
+  const warn=(code:string,argument=2)=>{
+    const path="arguments["+argument+"]";
+    if(!audit.warnings.some(w=>w.code===code&&w.path===path)) audit.warnings.push({code,path});
   };
   const value = evaluateSlot(role,command,[...prefix,Object.fromEntries(map)],measures,warn);
   if (!value.ok) return value;

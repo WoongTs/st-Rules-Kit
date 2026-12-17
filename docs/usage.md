@@ -63,7 +63,28 @@
 
 #### AI용 가이드 조회
 
-[내장 가이드](../guides/guide.mjs)는 부모에 공통 사용법을 두고 자녀의 명령 Capability에 해당 기능의 문법과 예시를 둔다. `inspectCapabilityContext`에서 `componentId`는 `main`, `include.deviceStatus`는 `true`로 지정한다. 본문은 `deviceStatus.<필드>.value`에 있다. 정의만 조회하면 속성명과 조회 안내를 받는다.
+[에이전트 가이드](agent-guide.md)는 SmartThings CLI로 기기를 찾고 Rule을 설계해 저장한 뒤 동작을 확인하는 과정을 설명한다. [습도 안내 예제](agent-guide.md#8-write-and-save-rules)는 습도 안내 스위치를 켜거나 끌 때마다 거실, 침실, 욕실의 평균 습도와 가장 습한 방을 한 번씩 방송한다.
+
+이 예제에는 **RK Text 한 대와 빈 슬롯 하나**가 필요하다. 아래에서 `templateSyntax.value`에 `{{mean(` 예시가 있는지 확인한다. 같은 1.1이라도 이전 설치판은 수식 템플릿을 지원하지 않을 수 있다.
+
+1. 첫 번째 Rule은 `changes.operand`로 습도 안내 스위치의 `switch.switch` 변화를 감지한다. 꺼짐에서 켜짐으로, 켜짐에서 꺼짐으로 바뀔 때 모두 세 방의 습도를 비교한다. 거실, 침실, 욕실 순으로 가장 습한 방을 한 곳 골라 그 분기에서만 `renderText`를 실행한다. `operation`은 `none`으로 두고 세 센서값을 `living`, `bedroom`, `bathroom`에 연결한다. 센서는 `Never`로 읽어 습도만 바뀔 때는 방송하지 않는다.
+2. 두 번째 Rule은 문구 생성기의 `strc.sequences.varF`가 바뀔 때 `strc.messages.varF`의 문장을 스피커에 전달한다. 거실 45%, 침실 55%, 욕실 65%라면 “우리 집 평균 습도는 55%이며, 가장 습한 곳은 65%를 기록한 욕실입니다.”가 된다.
+
+욕실을 고른 분기에서는 다음 서식을 쓴다.
+
+```text
+우리 집 평균 습도는 {{mean(living,bedroom,bathroom):0}}%이며, 가장 습한 곳은 {{bathroom:0}}%를 기록한 욕실입니다.
+```
+
+방 이름이 필요 없으면 조건 분기를 생략하고 한 서식에서 평균과 `{{max(living,bedroom,bathroom):0}}`을 함께 구한다. 수식들은 한 명령에 전달된 같은 값을 쓴다. 방 이름을 고르는 조건과 명령 인자는 각각 센서값을 참조하므로 두 시점의 값은 다를 수 있다.
+
+[내장 가이드](../guides/guide.mjs)는 부모에 공통 사용법을 두고 자녀의 명령 Capability에 해당 기능의 문법과 예시를 둔다. CLI에서 다음 명령의 자리표시자를 실제 기기 ID로 바꾸면 응답의 `<필드>.value`에서 본문을 읽을 수 있다. 예를 들어 계산기의 문법은 `numberOutput.value`에 있다. 정의만 조회하면 속성명과 조회 안내를 받는다.
+
+```sh
+smartthings devices:capability-status "<parent>" main strc.ruleGuideForAi --json
+smartthings devices:capability-status "<calculator>" main strc.calculator --json
+smartthings devices:capability-status "<text>" main strc.composer --json
+```
 
 | 조회 대상 | 가이드 필드 | 내용 |
 |---|---|---|
@@ -71,7 +92,9 @@
 | 계산기 `strc.calculator` | `numberOutput`, `ruleArguments`, `bindingCheck`, `numberToCommand`, `numberToText` | 계산·수식 문법, 인자 배열, 저장값 조건, 숫자를 명령 인자나 문구 입력으로 전달하는 예시 |
 | 문구 생성기 `strc.composer` | `textOutput`, `templateSyntax`, `ruleFlow`, `reuseText` | 문구·서식 문법, 생성한 문구를 전달하거나 [저장한 문구를 나중에 읽는 예시](#7-저장한-변수를-나중에-다시-사용하기) |
 
-기기 ID를 확인했다면 부모와 사용할 자녀를 같은 `targets` 배열에 넣어 한 번에 조회할 수 있다. 자녀의 `usage`·`bindings`를 확인할 때 해당 가이드도 함께 온다. 계산기 결과를 문구 생성기로 넘기는 작업에는 두 자녀를 모두 포함한다. 가이드는 각 기기 초기화 시 한 번 발행하며 슬롯 갱신과 목록 새로고침 때는 반복 발행하지 않는다.
+자녀의 `usage`·`bindings`를 확인할 때 해당 가이드도 함께 온다. 계산기 결과를 문구 생성기로 넘기는 작업에는 두 자녀를 모두 조회한다. 가이드는 각 기기 초기화 시 한 번 발행하며 슬롯 갱신과 목록 새로고침 때는 반복 발행하지 않는다.
+
+ST Rules Copilot의 `inspectCapabilityContext`를 사용할 때는 부모와 사용할 자녀를 같은 `targets` 배열에 넣을 수 있다. `componentId`는 `main`, `include.deviceStatus`는 `true`로 지정하고 `deviceStatus.<필드>.value`를 읽는다.
 
 ### 1.1 문법 가이드
 
@@ -92,17 +115,30 @@
 - `values` 앞의 인자는 각각 `{"string":"…"}`으로 감싼다. 마지막 인자는 한 단계의 `{"map":{…}}`이다. 항목 이름은 영문자로 시작하며 영문자·숫자·밑줄을 쓴다. 값으로 `integer`, `decimal`, `string`, `boolean` 또는 `device` 피연산자를 쓴다. 입력으로만 읽을 기기 참조에는 `trigger: "Never"`를 지정한다.
 - `compute`의 `mean`(평균), `add`(합계), `multiply`(곱), `min`(최솟값), `max`(최댓값)는 맵에 전달된 숫자 **두 개 이상을 모두** 사용한다. 이름은 자유롭게 정한다. `subtract`, `divide`는 `left`, `right`만 받으며 각각 왼쪽 값에서 오른쪽 값을 빼거나 왼쪽 값을 오른쪽 값으로 나눈다.
 - `formula`는 입력 이름, 숫자, 괄호, 단항 음수, 사칙연산, 아래 함수와 마지막 비교 한 번을 지원한다. 비교 기호는 `<`, `<=`, `>`, `>=`, `==`, `!=`다. 수식은 256바이트, 64토큰, 해석 깊이 8까지다. 조건 분기는 Rule의 `if`에 둔다.
-- 문구는 치환만 하면 `none`을 쓴다. 위 7개 연산을 쓸 때는 **`left`와 `right` 두 값만** 계산하고 서식에 `{{result}}`를 넣는다. 예를 들어 `add`로 `left=38, right=7, limit=100`을 받아 `합계 {{result}} W / 한도 {{limit}} W`에 넣으면 합계는 45 W다. 세 값 이상은 [계산기 결과를 문구로 전달](#5-계산-결과를-문구의-map에-넣기)한다.
-- `{{name}}`은 기본 표기, `{{name:0}}`~`{{name:3}}`은 소수 자릿수 지정이다. 문구와 수식에서 전달한 입력은 모두 사용한다.
+- 문구에서 이름을 치환하거나 수식을 계산할 때는 `operation`에 `none`을 지정한다. 중간 계산값을 다른 Rule에도 써야 한다면 [계산기 결과를 문구로 전달](#5-계산-결과를-문구의-map에-넣기)할 수 있다.
 - 같은 용도의 안내라면 분기마다 서식과 입력 이름을 바꿀 수 있다. 예를 들어 같은 `renderText` 슬롯에 `전력 {{w:1}} W`와 `전원 꺼짐`을 쓸 수 있다. 각 명령에는 해당 문구의 입력만 전달한다. 따로 기억하거나 다른 곳으로 보낼 문구는 슬롯을 구분한다.
 - 측정값에 `x - 0.5`처럼 상수를 더하거나 뺄 때 상수는 측정값과 같은 단위로 해석한다. 로컬 미리보기는 단위 추정·누락과 물리량·단위 불일치에 경고만 표시한다. 조도를 조명 밝기로 환산하는 경우처럼 결과 단위를 직접 지정할 수 있다. 기존 슬롯의 고정 단위는 유지한다.
+
+#### 문구에 수식 넣기
+
+`renderText`의 서식과 `renderMessage`의 제목·본문에 `{{name}}`과 `{{수식}}`을 함께 쓸 수 있다. 숫자 뒤에 `:0`부터 `:3`까지 붙이면 표시할 소수 자릿수가 정해진다. 예를 들어 `a=45`, `b=55`, `c=65`를 전달하면 다음과 같이 표시한다.
+
+- `평균 {{mean(a,b,c):1}}%, 최고 {{max(a,b,c):0}}%` → 평균 55.0%, 최고 65%
+- `차이 {{max(a,b,c) - min(a,b,c)}}%p` → 차이 20%p
+- 제목 `평균 {{mean(a,b):0}}%`, 본문 `욕실 {{c:0}}%` → 제목 “평균 50%”, 본문 “욕실 65%”
+
+수식에는 숫자와 입력 이름, 괄호, 단항 음수, 사칙연산과 [수식 함수](#수식-함수)를 쓴다. 각 수식의 한도는 256바이트, 64토큰, 해석 깊이 8이다. 비교식과 `int(…)`, `bool(…)`은 계산기 명령에서만 쓴다. 입력으로 전달한 문자열 안의 중괄호는 그대로 표시한다.
+
+입력은 같은 명령의 전체 서식에서 적어도 한 번씩 사용한다. 제목과 본문에 나누어 써도 된다. 입력이 빠지거나 수식 하나라도 실패하면 새 문구와 순번을 발행하지 않는다. 0은 유효한 입력이다.
+
+기존 두 값 연산과도 함께 쓸 수 있다. `operation`으로 `add` 등 7개 연산 중 하나를 지정하면 `left`와 `right`만 계산해 `{{result}}` 또는 `{{result:0}}` 같은 별도 자리표시자에 표시한다. 이 경우 `result`는 입력 키나 수식 안의 변수로 쓰지 않는다. 예를 들어 `subtract`와 `left=180`, `right=43`을 쓰면 `사용률 {{right / left * 100:0}}%, 교체까지 {{result:0}}일`은 “사용률 24%, 교체까지 137일”이 된다.
 
 #### 수식 함수
 
 | 함수 | 사용 예 | 동작 |
 |---|---|---|
 | `mean` | `int(mean(a,b,c))` | 두 값 이상의 평균을 낸다. 이 예시에서는 정수로 반올림한다. |
-| `min`, `max` | `max(a,b,c) - min(a,b,c)` | 각각 두 값 이상의 최솟값과 최댓값을 구한다. 이 예시는 편차를 계산한다. |
+| `min`, `max` | `max(a,b,c) - min(a,b,c)` | 각각 두 값 이상의 최솟값과 최댓값을 구한다. 이 예시는 최댓값과 최솟값의 차이를 계산한다. |
 | `abs` | `bool(abs(now - target) >= 2)` | 차이의 절댓값이 2 이상인지 비교한다. |
 | `clamp` | `int(clamp(level + 5, 10, 100))` | 값을 하한과 상한 사이로 제한한다. 하한이 상한보다 크면 오류다. |
 
@@ -147,6 +183,7 @@
 
 `strc.calculator`의 `compute`에 넘기는 `arguments` 배열이다. 세 전력계를 입력으로만 읽는다. 계산기는 `strc.numbers.varA`에 숫자를 기록하고 `strc.sequences.varA`의 순번을 올린다.
 
+<!-- example:sum -->
 ```json
 [
   {"string":"varA"}, {"string":"deskLoad"}, {"string":"add"},
@@ -163,6 +200,7 @@
 
 `strc.calculator`의 `formula`에 넘기는 `arguments`다. 단위가 없는 수량을 계산한다. 포장 단위 `size`는 고정하고 다른 입력만 기기 참조로 바꿀 수도 있다. 위 재고 예시의 결과는 `strc.numbers.varB`에서 읽는다.
 
+<!-- example:stock -->
 ```json
 [
   {"string":"varB"}, {"string":"stock"}, {"string":"packs * size + loose"},
@@ -175,11 +213,12 @@
 
 문구 생성기 한 대에서 두 결과 형식이 20개 슬롯과 순번을 공유한다. `renderText`로 쓴 `varD`는 `strc.messages.varD`에서 읽는다. 스피커의 문자열 인자에 이 속성을 직접 연결한다. 같은 자녀에서 `renderMessage`를 쓰려면 별도 슬롯을 선택한다.
 
-내장 가이드의 `ruleFlow`는 **독립된 Rule 두 개**를 배열로 보여 준다. 각 객체를 하나씩 미리보기한다. 작업실 스위치를 끄면 현재 소비전력을 한 번 안내한다. 스위치가 꺼져 있는 동안 전력이 변해도 다시 말하지 않는다.
+내장 가이드의 `ruleFlow`는 **독립된 Rule 두 개**를 배열로 보여 준다. 각 객체를 하나씩 미리보기한다. 별도 스위치를 끄면 현재 소비전력을 한 번 안내한다. 스위치가 꺼져 있는 동안 전력이 변해도 다시 말하지 않는다.
 
 1. `changes.equals`가 스위치의 `off` 진입을 감지하면 문구 생성기의 `varD`에 문장을 쓴다. 전력이 12.34 W이면 `전력 12.3 W`가 된다.
 2. 같은 문구 생성기의 `strc.sequences.varD`가 바뀌면 스피커에 `speak` 명령을 보낸다. **명령을 받을 기기는 `<speaker>`이고, 인자 값을 읽을 기기는 `<text>`다.** `arguments[0]`에 `strc.messages.varD`를 가리키는 `device` 객체를 직접 넣는다.
 
+<!-- example:flow -->
 ```json
 [
   {
@@ -242,6 +281,7 @@
 
 `strc.composer`의 `renderMessage`에 넘기는 `arguments`다. 남은 일수를 본문에만 쓰므로 중간 숫자용 변수가 필요 없다. `strc.notices.varE`에 `{"title":"필터 점검","body":"교체까지 137일"}`이 한 번에 기록된다. 제목과 본문은 같은 입력을 한 번만 받아 한 쌍으로 만든다. 한 번의 갱신에서 `strc.sequences.varE`가 한 번 증가한다. 이 객체를 그대로 받는 명령에만 전달하며 문구 생성 자체로 푸시를 발송하지 않는다. `speak`처럼 문자열을 요구하는 명령에는 3번의 `renderText`를 사용한다.
 
+<!-- example:message -->
 ```json
 [
   {"string":"varE"}, {"string":"filterLife"}, {"string":"subtract"},
@@ -254,6 +294,7 @@
 
 내장 가이드의 `numberToText`다. 1번의 합계가 계산될 때마다 `<calculator>`의 `strc.sequences.varA`를 감지하고, 같은 계산기의 `strc.numbers.varA`를 `map.w`로 읽는다. 38 W, 7 W, 5 W의 합계 50을 받으면 `<text>`의 `strc.messages.varF`에 `합계 50 W`가 기록된다. 계산기와 문구 생성기의 슬롯은 서로 독립적이다.
 
+<!-- example:format -->
 ```json
 {
   "name":"합계 표시",
@@ -283,6 +324,7 @@
 
 1번에서 전력계 **세 대 중 하나라도 값이 변하면** 합계를 갱신하려면 계산을 시작하는 `if` 안에 아래 조건을 넣는다. `then`에서 1번의 인자 배열로 `compute`를 호출한다. 트리거마다 고유한 `changes.id`를 주고, Map 안에서 값을 읽을 때는 `Never`를 유지한다.
 
+<!-- example:either -->
 ```json
 {"or":[
   {"changes":{"id":"meterA","operand":{"device":{"devices":["<meterA>"],"component":"main","capability":"powerMeter","attribute":"power","trigger":"Always"}}}},
@@ -295,6 +337,7 @@
 
 내장 가이드의 `numberToCommand`다. 별도의 Rule에서 `formula`로 `varG`에 `int(x)`를 기록한다. 수신 명령이 정수를 요구하면 **`strc.integers`에서 읽는다.** 일반 숫자 `25.0`은 값이 같아도 정수 명령에서 거절될 수 있다. 음량을 기록하는 Rule이 0~100 범위를 확인한다.
 
+<!-- example:volume -->
 ```json
 {
   "name":"안내 음량 적용",
@@ -328,6 +371,7 @@
 
 **숫자 확인** · 내장 가이드의 `bindingCheck`는 `if` 안에 넣는 조건이다. 1번에서 저장한 작업대 전력 합계를 읽으려면 계산기 `strc.calculator`의 `bindings`에서 `$.value.varA.state`를 **저장 명령의 키** `deskLoad`와 비교한다. 자녀 등록 키 `variableKey`와 구분한다.
 
+<!-- example:guard -->
 ```json
 {
   "equals":{
@@ -347,6 +391,7 @@
 
 **문구 재사용** · 내장 가이드의 `reuseText`는 확인용 스위치 `<request>`를 켤 때 5번에서 마지막으로 만든 합계 문장을 읽는 별도 Rule이다. 같은 스위치를 껐다 다시 켜면 새 계산 없이 저장된 문장을 다시 들을 수 있다. 스위치를 켜 둔 채 합계만 바뀌면 방송하지 않는다.
 
+<!-- example:reuse -->
 ```json
 {
   "name":"합계 다시 듣기",

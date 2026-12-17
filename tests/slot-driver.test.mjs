@@ -38,7 +38,8 @@ test("shared and role-specific guide fields have one owner and stay out of the a
   expect(guideText.calculator.numberOutput).toContain("x - 0.5");
   expect(guideText.calculator.numberOutput).toContain("2+ numeric");
   expect(guideText.calculator.numberOutput).toContain("int(clamp(mean(a,b,c),0,100))");
-  expect(guideText.text.templateSyntax).toContain("Only left and right");
+  expect(guideText.text.templateSyntax).toContain("{{mean(");
+  expect(guideText.text.templateSyntax).toContain("{{result");
   const ops=["mean","add","subtract","multiply","divide","min","max"];
   for (const role of ["calculator","text"]) {
     const guide=role==="calculator"?guideText.calculator.numberOutput:guideText.text.textOutput;
@@ -54,10 +55,49 @@ test("shared and role-specific guide fields have one owner and stay out of the a
   expect(JSON.stringify(guideText)).not.toMatch(/영화 모드|환풍기|전기차|switchLevel|relativeHumidityMeasurement|battery|chargingState|button|held/i);
 });
 
+const facts=[["<meterA>",38],["<meterB>",7],["<meterC>",5]].map(([deviceId,value])=>({
+  deviceId,component:"main",capability:"powerMeter",attribute:"power",type:"number",quantity:"power",unit:"W",value
+}));
+
+function previewExample(role,action,slot,inputs) {
+  const deviceId=role==="calculator"?"<calculator>":"<text>";
+  const registration={bridgeId:"parent",childId:deviceId,role,key:"child"};
+  return previewSlot(action,{deviceId,role,registration,parentDeviceId:"parent",variableKey:"child",
+    protocolVersion:"1.1",capabilityId:build.ids[role],capabilityVersion:1,slots:{[slot]:null}},inputs);
+}
+
+function check(role,command,args,inputs=[]) {
+  const deviceId=role==="calculator"?"<calculator>":"<text>";
+  const action={command:{devices:[deviceId],commands:[{component:"main",capability:build.ids[role],command,arguments:args}]}};
+  return previewExample(role,action,args[0].string,inputs);
+}
+
+async function readExamples(file) {
+  const doc=await readFile(new URL("../docs/"+file,import.meta.url),"utf8");
+  const examples=Object.create(null);
+  for(const [,id,json] of doc.matchAll(/^<!-- example:([a-z0-9-]+) -->\r?\n```json\r?\n([\s\S]*?)^```[ \t]*\r?$/gm)){
+    expect(Object.hasOwn(examples,id),file+" duplicate example "+id).toBe(false);
+    examples[id]=JSON.parse(json);
+  }
+  expect(Object.keys(examples).length,file+" unmarked JSON").toBe(doc.match(/^```json\b/gm)?.length);
+  return examples;
+}
+
+function consumer(branch,source,address,receiver,capability,command) {
+  expect(branch.changes.id).toBeTruthy();
+  expect(branch.changes.operand.device).toEqual({devices:[source],...address.sequence,trigger:"Always"});
+  const target=branch.then[0].command;
+  expect(target.devices).toEqual([receiver]);
+  expect(target.commands).toMatchObject([{component:"main",capability,command}]);
+  const args=target.commands[0].arguments;
+  const input=command==="renderText"?args.at(-1).map.w:args[0];
+  expect(input).toEqual({device:{devices:[source],...address.result,trigger:"Never"}});
+  if(command!=="renderText") expect(args).toHaveLength(1);
+  return args;
+}
+
 test("1.1 syntax samples agree with the guide, slot definitions and actual preview", async()=>{
-  const doc=await readFile(new URL("../docs/usage.md",import.meta.url),"utf8");
-  const examples=doc.split("#### 활용 예시")[1].split("#### 값 읽기와 관리")[0];
-  const [sum,stock,flow,message,format,either,volume,guard,reuse]=[...examples.matchAll(/```json\s+([\s\S]*?)```/g)].map(m=>JSON.parse(m[1]));
+  const {sum,stock,flow,message,format,either,volume,guard,reuse}=await readExamples("usage.md");
   expect(sum).toEqual(JSON.parse(guideText.calculator.ruleArguments));
   expect(flow).toEqual(JSON.parse(guideText.text.ruleFlow));
   expect(format).toEqual(JSON.parse(guideText.calculator.numberToText));
@@ -65,16 +105,6 @@ test("1.1 syntax samples agree with the guide, slot definitions and actual previ
   expect(guard).toEqual(JSON.parse(guideText.calculator.bindingCheck));
   expect(reuse).toEqual(JSON.parse(guideText.text.reuseText));
   const {ids}=build;
-  const facts=[["<meterA>",38],["<meterB>",7],["<meterC>",5]].map(([deviceId,value])=>({
-    deviceId,component:"main",capability:"powerMeter",attribute:"power",type:"number",quantity:"power",unit:"W",value
-  }));
-  function check(role,command,args,inputs=[]) {
-    const deviceId=role==="calculator"?"<calculator>":"<text>";
-    const registration={bridgeId:"parent",childId:deviceId,role,key:"child"};
-    const action={command:{devices:[deviceId],commands:[{component:"main",capability:ids[role],command,arguments:args}]}};
-    return previewSlot(action,{deviceId,role,registration,parentDeviceId:"parent",variableKey:"child",
-      protocolVersion:"1.1",capabilityId:ids[role],capabilityVersion:1,slots:{[args[0].string]:null}},inputs);
-  }
   const total=check("calculator","compute",sum,facts);
   expect(total).toMatchObject({ok:true,published:50,address:{result:{attribute:"varA"}}});
   expect(either.or.map(t=>t.changes.operand.device)).toEqual(Object.values(sum.at(-1).map).map(v=>({...v.device,trigger:"Always"})));
@@ -100,18 +130,6 @@ test("1.1 syntax samples agree with the guide, slot definitions and actual previ
   expect(cmd).toMatchObject({component:"main",capability:ids.text,command:"renderText"});
   const rendered=check("text",cmd.command,cmd.arguments,[{...facts[0],value:12.34}]);
   expect(rendered).toMatchObject({ok:true,published:"전력 12.3 W"});
-  function consumer(branch,source,address,receiver,capability,command) {
-    expect(branch.changes.id).toBeTruthy();
-    expect(branch.changes.operand.device).toEqual({devices:[source],...address.sequence,trigger:"Always"});
-    const target=branch.then[0].command;
-    expect(target.devices).toEqual([receiver]);
-    expect(target.commands).toMatchObject([{component:"main",capability,command}]);
-    const args=target.commands[0].arguments;
-    const input=command==="renderText"?args.at(-1).map.w:args[0];
-    expect(input).toEqual({device:{devices:[source],...address.result,trigger:"Never"}});
-    if(command!=="renderText") expect(args).toHaveLength(1);
-    return args;
-  }
   expect(write.devices).toEqual(["<text>"]);
   consumer(done,"<text>",rendered.address,"<speaker>","speechSynthesis","speak");
   const formatArgs=consumer(format.actions[0].if,"<calculator>",total.address,"<text>",ids.text,"renderText");
@@ -141,6 +159,105 @@ test("1.1 syntax samples agree with the guide, slot definitions and actual previ
   expect(level).toMatchObject({ok:true,published:25});
   consumer(volume.actions[0].if,"<calculator>",level.address,"<speaker>","audioVolume","setVolume");
   expect(check("text","renderMessage",message)).toMatchObject({ok:true,address:{result:{capability:ids.notice,attribute:"varE"}},published:{title:"필터 점검",body:"교체까지 137일"}});
+});
+
+test("both README sections point to the standalone guide and English has a direct link",async()=>{
+  const readme=await readFile(new URL("../README.md",import.meta.url),"utf8");
+  const sections=readme.split(/^## English\r?$/m);
+  expect(sections).toHaveLength(2);
+  expect(sections[0].split(/^## /m)[0]).toContain("[English](#english)");
+  for(const section of sections){
+    expect(section).toContain("](docs/agent-guide.md)");
+    expect(section).toContain("RK Text");
+    expect(section).toMatch(/45%.*55%.*65%/);
+  }
+});
+
+test("agent guide fragments match the stored-value gate and preview",async()=>{
+  const examples=await readExamples("agent-guide.md");
+  const gate=JSON.parse(guideText.calculator.bindingCheck);
+  gate.equals.right.string=examples["calculator-status"].bindings.value.varA.state;
+  expect(examples["stored-gate"]).toEqual(gate);
+  expect(check("calculator","compute",examples["mean-arguments"])).toMatchObject({ok:true,published:25});
+  expect(check("text","renderMessage",examples["notice-arguments"])).toMatchObject({
+    ok:true,published:{title:"Filter check (24% used)",body:"137 days remaining"},
+    address:{result:{capability:build.ids.notice,attribute:"varE"}}
+  });
+});
+
+test("the humidity report starts on either switch transition, selects one room and speaks on completion",async()=>{
+  const [examples,guide]=await Promise.all([
+    readExamples("agent-guide.md"),readFile(new URL("../docs/agent-guide.md",import.meta.url),"utf8")
+  ]);
+  const korean=[...guide.matchAll(/`(우리 집 평균 습도는 [^`]+)`/g)].map(m=>m[1]);
+  const [request,speak]=["humidity-text","humidity-speak"].map(id=>{
+    const rule=examples[id];
+    expect(rule.name).toMatch(/\S/);
+    expect(rule.actions).toHaveLength(1);
+    const branch=rule.actions[0].if;
+    expect(branch.changes.id).toBeTruthy();
+    expect(branch.then).toHaveLength(1);
+    return branch;
+  });
+  expect(request.changes).toEqual({
+    id:expect.any(String),
+    operand:{device:{devices:["<sw>"],component:"main",capability:"switch",attribute:"switch",trigger:"Always"}}
+  });
+  const first=request.then[0].if;
+  expect(first.and).toHaveLength(2);
+  expect(first.else).toHaveLength(1);
+  const second=first.else[0].if;
+  const numbers=examples["humidity-numbers-only"];
+  const rooms=["living","bedroom","bathroom"];
+  const source={component:"main",capability:"relativeHumidityMeasurement",attribute:"humidity"};
+  const sensors=Object.fromEntries(rooms.map(key=>[key,{device:{devices:[`<${key}>`],...source,trigger:"Never"}}]));
+  const readings=values=>rooms.map((key,i)=>({deviceId:`<${key}>`,...source,type:"number",quantity:"humidity",unit:"%",value:values[i]}));
+  for(const actions of [first.then,second.then,second.else,numbers]){
+    expect(actions).toHaveLength(1);
+    const cmd=actions[0].command.commands[0];
+    expect(cmd.command).toBe("renderText");
+    expect(cmd.arguments[2]).toEqual({string:"none"});
+    expect(cmd.arguments.at(-1)).toEqual({map:sensors});
+    for(const [i,key] of rooms.entries()){
+      const inputs=readings([45,55,65]);
+      delete inputs[i].value;
+      expect(previewExample("text",actions[0],"varF",inputs)).toMatchObject({ok:false,error:"missing_sample"});
+      const partial=structuredClone(actions[0]);
+      delete partial.command.commands[0].arguments.at(-1).map[key];
+      expect(previewExample("text",partial,"varF",inputs)).toMatchObject({ok:false,error:"unbound"});
+    }
+  }
+  for(const [values,room,label] of [
+    [[45,55,65],"bathroom","욕실"],[[45,70,65],"bedroom","침실"],
+    [[65,55,45],"living room","거실"],
+    [[55,65,45],"bedroom","침실"],[[55,45,65],"bathroom","욕실"],
+    [[65,65,35],"living room","거실"],[[65,35,65],"living room","거실"],
+    [[35,65,65],"bedroom","침실"],[[0,0,0],"living room","거실"]
+  ]){
+    const inputs=readings(values);
+    const read=operand=>{
+      const sensor=inputs.find(input=>input.deviceId===operand.device.devices[0]);
+      expect(operand).toEqual({device:{devices:[sensor.deviceId],...source,trigger:"Never"}});
+      return sensor.value;
+    };
+    const compare=({greaterThanOrEquals:{left,right}})=>read(left)>=read(right);
+    const [selected]=first.and.every(compare)?first.then:compare(second)?second.then:second.else;
+    const avg=values.reduce((a,b)=>a+b)/3,peak=Math.max(...values);
+    const intro=`The average humidity at home is ${avg}%.`;
+    for(const [action,en,ko] of [
+      [selected,`${intro} The most humid room is the ${room} at ${peak}%.`,`${peak}%를 기록한 ${label}입니다.`],
+      [numbers[0],`${intro} The highest reading is ${peak}%.`,`${peak}%입니다.`]
+    ]){
+      const caption=previewExample("text",action,"varF",inputs);
+      expect(caption).toMatchObject({ok:true,published:en,binding:{state:"humidityReport",kind:"text"}});
+      consumer(speak,"<text>",caption.address,"<speaker>","speechSynthesis","speak");
+      const localized=structuredClone(action);
+      localized.command.commands[0].arguments[4].string=korean.find(t=>t.includes(action===selected?label:"max("));
+      expect(previewExample("text",localized,"varF",inputs)).toMatchObject({
+        ok:true,published:`우리 집 평균 습도는 ${avg}%이며, 가장 습한 곳은 ${ko}`
+      });
+    }
+  }
 });
 
 test("the dashboard has a self-contained static shell and no external fonts, polling or HTML data sinks",async()=>{

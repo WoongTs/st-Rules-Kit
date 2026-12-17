@@ -177,7 +177,7 @@ do
   end
   check_guide(parent,"guide")
   local function send(d,role,cmd,...)
-    h[ids[role]][cmd](driver,d,{component="main",positional_args={...}})
+    driver.opts.capability_handlers[ids[role]][cmd](driver,d,{component="main",positional_args={...}})
   end
   send(parent,"bridge","addCalculator")
   send(parent,"bridge","addText")
@@ -407,6 +407,11 @@ do
   checkSilent(c,firstC)
   checkSilent(t,firstT)
   assert(addr.url=="http://192.168.0.21:43123")
+  send(t,"text","renderText","varF","t6","none","습도",
+    "평균 {{mean(a,b,c):0}}%, 최고 {{max(a,b,c):0}}%",{a=45,b=55,c=65})
+  assert(txt[ids.content].varF=="평균 55%, 최고 65%",txt[ids.text].status)
+  assert(txt[ids.sequence].varF==2)
+  assert(t.events[#t.events].cap==ids.sequence)
   driver.opts.lifecycle_handlers.removed(driver,parent)
   assert(server.closed)
 end
