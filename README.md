@@ -121,13 +121,10 @@ SmartThings 앱에서 허브가 있는 장소를 선택하고 `기기 추가 →
 
 ## 4. 에이전트에게 부탁하기
 
-> [!TIP]
-> ### AI 에이전트나 SmartThings CLI가 처음이신가요?
->
-> **CLI 설치부터 에이전트에게 맡겨 보세요.** Codex, Claude Code, Gemini CLI처럼 내 컴퓨터에서 명령을 실행할 수 있는 에이전트라면 우리 집 기기를 찾고, 내 승인을 받아 자동화를 SmartThings에 저장할 수 있습니다.
-
 <details>
-<summary><strong>처음 시작하기 · CLI 설치와 기기 조회 요청문 펼치기</strong></summary>
+<summary>💡 <strong>AI 에이전트나 CLI가 처음이신가요?</strong></summary>
+
+Codex, Claude Code, Gemini CLI처럼 내 컴퓨터에서 명령을 실행할 수 있는 에이전트라면 우리 집 기기를 찾고, 내 승인을 받아 자동화를 SmartThings에 저장할 수 있습니다.
 
 > CLI 설치 없이 ChatGPT나 Claude 채팅창에서 자동화를 만들고 싶다면 [SmartThings Rules Copilot(STRC)](https://github.com/WoongTs/st-rules-copilot)도 사용할 수 있습니다.
 
@@ -596,13 +593,10 @@ For the humidity report, you only need one text composer. Open `Rules Kit` and t
 
 ### 4. Build your first automation
 
-> [!TIP]
-> ### New to AI agents or the SmartThings CLI?
->
-> **Ask your agent to help you install the CLI.** Agents like Codex, Claude Code, and Gemini CLI can run commands on your computer, find your devices, and save Rules to SmartThings with your approval.
-
 <details>
-<summary><strong>Get started · Show prompts to install the CLI and find your devices</strong></summary>
+<summary>💡 <strong>New to AI agents or the CLI?</strong></summary>
+
+Agents like Codex, Claude Code, and Gemini CLI can run commands on your computer, find your devices, and save Rules to SmartThings with your approval.
 
 > To build automations in ChatGPT or Claude without installing the CLI, try [SmartThings Rules Copilot (STRC)](https://github.com/WoongTs/st-rules-copilot).
 
