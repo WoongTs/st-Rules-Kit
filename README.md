@@ -2,27 +2,33 @@
 
 [English](#english) · 🚀 [설치](#3-설치하기) · [첫 자동화](#4-에이전트에게-부탁하기) · 🤖 [에이전트 가이드](docs/agent-guide.md)
 
-> <strong>SmartThings 자동화에 변수, 수식, 동적 문구 생성을 더하세요.</strong>
+> <strong>SmartThings Rules API로 만드는 자동화에 변수, 수식, 동적 문구 생성을 더하세요.</strong>
 
-Rules Kit은 AI 에이전트가 더 다양한 SmartThings 자동화를 작성할 수 있도록 연산과 저장 기능을 제공하는 Edge 드라이버입니다. 원하는 동작을 말로 설명하세요. 완성된 자동화는 AI와의 대화를 끝내도 계속 동작합니다.
+Rules Kit은 AI 에이전트가 더 다양한 SmartThings 자동화를 작성할 수 있도록 연산과 저장 기능을 제공하는 Edge 드라이버입니다.
 
-## 1. 이렇게 요청해 보세요
+원하는 자동화를 말로 설명하면 AI 에이전트가 <strong>SmartThings Rules API</strong>에 맞춰 Rule을 작성합니다. 완성된 Rule을 저장하면 AI와의 대화를 끝내도 SmartThings가 알아서 실행합니다.
 
-🔊 <strong>“습도 안내 스위치를 켜거나 끌 때마다 우리 집 평균 습도와 가장 높은 습도를 알려 줘.”</strong><br>
+## 1. 이런 자동화를 만들어 달라고 해 보세요
+
+🔊 <strong>“습도 안내 스위치를 켜거나 끌 때마다 우리 집 평균 습도와 가장 높은 습도를 방송하는 자동화를 만들어 줘.”</strong><br>
 거실 45%, 침실 55%, 욕실 65%라면 “우리 집 평균 습도는 55%이며, 가장 습한 곳은 65%입니다”라고 방송합니다.
 
-💡 <strong>“영화가 끝나면 조명을 원래 밝기로 돌려 줘.”</strong><br>
+💡 <strong>“영화 모드를 켤 때 조명 밝기를 기억했다가 영화 모드를 끄면 원래 밝기로 복원하는 자동화를 만들어 줘.”</strong><br>
 영화를 보기 전 밝기가 65%였다면, 영화 모드를 끌 때 65%로 돌아갑니다.
 
-🌡️ <strong>“가장 더운 방과 서늘한 방의 온도가 3도 이상 차이 나면 팬을 켜 줘.”</strong><br>
+🌡️ <strong>“가장 더운 방과 서늘한 방의 온도가 3도 이상 차이 나면 팬을 켜는 자동화를 만들어 줘.”</strong><br>
 세 방이 27°C, 25°C, 23°C라면 가장 더운 방과 서늘한 방의 온도 차가 4°C이므로 팬이 켜집니다.
 
-📺 <strong>“TV 뒤 간접조명이 거실 밝기에 따라 자연스럽게 바뀌게 해 줘.”</strong><br>
+📺 <strong>“거실 조도에 따라 TV 뒤 간접조명 밝기를 자동으로 조절하는 Rule을 작성해 줘.”</strong><br>
 불을 끄면 8%, 스탠드만 켜면 19%. **따로 설정한 적이 없어도요.** 조도에 맞는 밝기를 수식으로 계산합니다.
 
 ## 2. 가장 습한 방은 어디일까요?
 
-에이전트에게 <strong>“가장 습한 방 이름도 함께 알려 줘”</strong>라고 덧붙여 보세요. 각 센서가 어느 방에 있는지 알려 두면, 습도 안내 스위치를 켤 때도 끌 때도 이런 안내를 들을 수 있습니다.
+앞에서 만든 습도 안내 자동화를 조금 더 발전시켜 볼까요?
+
+<strong>“가장 습한 방의 이름도 함께 방송하도록 Rule을 수정해 줘.”</strong>
+
+각 센서가 어느 방에 있는지 알려 주면, 습도 안내 스위치를 조작할 때마다 이런 안내를 들을 수 있습니다.
 
 > 🔊 <strong>“우리 집 평균 습도는 55%이며, 가장 습한 곳은 65%를 기록한 욕실입니다.”</strong>
 
@@ -191,6 +197,8 @@ SmartThings 앱에서 허브가 있는 장소를 선택하고 `기기 추가 →
 앞에서 살펴본 습도 안내를 만들어 볼까요? 기기 이름은 우리 집에서 사용하는 이름으로 바꿔 주세요.
 
 ```text
+SmartThings Rules API로 다음 자동화를 작성해 줘.
+
 습도 안내 스위치를 켜거나 끌 때마다
 거실, 침실, 욕실의 평균 습도와 가장 습한 방의 이름,
 그 방의 습도를 거실 스피커로 한 번씩 알려 줘.
@@ -207,7 +215,7 @@ SmartThings 앱에서 허브가 있는 장소를 선택하고 `기기 추가 →
 
 에이전트에게 한마디만 더 해 보세요.
 
-**“평균보다 얼마나 더 습한지도 알려 줘.”**
+<strong>“평균보다 얼마나 더 습한지도 방송하도록 Rule을 수정해 줘.”</strong>
 
 > 🔊 **“우리 집 평균 습도는 55%입니다. 욕실은 65%로 평균보다 10%p 높습니다.”**
 
@@ -219,7 +227,8 @@ SmartThings 앱에서 허브가 있는 장소를 선택하고 `기기 추가 →
 [에이전트 가이드](docs/agent-guide.md)와 함께 아래 요청문을 보내세요.
 
 ```text
-함께 보낸 Rules Kit 가이드를 읽고 SmartThings CLI로 자동화 초안을 만들어 줘.
+함께 보낸 Rules Kit 가이드를 읽고 SmartThings CLI로 기기를 확인한 뒤
+SmartThings Rules API에 맞춰 다음 자동화의 초안을 작성해 줘.
 
 내가 ‘습도 안내 스위치’를 켜거나 끌 때마다 거실, 침실, 욕실의 습도를 비교해서
 평균 습도와 가장 습한 방의 이름, 그 방의 습도를 거실 스피커로 한 번만 알려 줘.
@@ -499,27 +508,33 @@ Licensed under the [Apache License 2.0](LICENSE).
 
 [한국어](#rules-kit) · 🚀 [Install](#3-install-rules-kit) · [First automation](#4-build-your-first-automation) · 🤖 [Agent guide](docs/agent-guide.md)
 
-> **Add variables, formulas, and dynamic messages to SmartThings automations.**
+> **Add variables, formulas, and dynamic messages to automations built with the SmartThings Rules API.**
 
-Rules Kit is a SmartThings Edge driver for building automations with an AI agent. Describe what you want, and your agent can write Rules that remember device settings, calculate values, and turn sensor readings into messages. Once you save the Rules, you can close the chat. The automation runs on its own.
+Rules Kit is a SmartThings Edge driver that lets automations remember device settings, calculate values, and turn sensor readings into messages.
 
-### 1. Ideas to try
+Describe the automation you want, and your AI agent writes the Rules for the **SmartThings Rules API**. Once you save them, SmartThings runs the automation whenever its trigger fires, even after you close the chat.
 
-🔊 **“When I flip the Humidity Report switch on or off, tell me the average humidity at home and the highest reading.”**<br>
+### 1. Automations to ask your agent to build
+
+🔊 **“Create an automation that announces the average humidity at home and the highest reading whenever I turn the Humidity Report switch on or off.”**<br>
 With the living room at 45%, the bedroom at 55%, and the bathroom at 65%, you’ll hear “The average humidity at home is 55%. The highest reading is 65%.”
 
-💡 **“When the movie ends, put the lights back the way they were.”**<br>
+💡 **“Create an automation that remembers the brightness of the lights when I turn on movie mode and restores it when I turn movie mode off.”**<br>
 If the lights were at 65% when you started movie mode, turning it off brings them back to 65%.
 
-🌡️ **“Turn on the fan if there’s a difference of 3°C or more between rooms.”**<br>
+🌡️ **“Build an automation that turns on the fan when the warmest room is at least 3°C warmer than the coolest room.”**<br>
 With readings of 27°C, 25°C, and 23°C, the warmest and coolest rooms are 4°C apart, so the fan turns on.
 
-📺 **“Adjust the lights behind my TV as the living room gets brighter or darker.”**<br>
+📺 **“Write a Rule that adjusts the lights behind my TV based on how bright the living room is.”**<br>
 8% with the lights off. 19% with just a lamp on. **You never had to set either level.** One formula turns the light sensor reading into a brightness setting.
 
 ### 2. Which room is the most humid?
 
-Try a follow-up to the humidity report. **“Can you tell me which room is most humid, too?”** Let your agent know which sensor goes with each room, then flip the switch either way.
+Ask your agent to add one more detail to the humidity automation.
+
+**“Update the Rule so the announcement also names the most humid room.”**
+
+Tell your agent which sensor goes with each room. Once you save the updated Rule, you’ll hear a report like this every time you flip the Humidity Report switch.
 
 > 🔊 **“The average humidity at home is 55%. The most humid room is the bathroom at 65%.”**
 
@@ -682,11 +697,13 @@ In our tests, the agent wrote working Rules using just the built-in guides. For 
 
 </details>
 
-#### 4-2 · Ask for a humidity report
+#### 4-2 · Build a humidity report automation
 
 Try the example from section 2. Swap in the names you use in SmartThings.
 
 ```text
+Write the following automation using the SmartThings Rules API.
+
 Whenever I turn the Humidity Report switch on or off, check the humidity
 in the living room, bedroom, and bathroom. Have the living room speaker
 announce the average, the most humid room, and its reading just once.
@@ -703,7 +720,7 @@ Review the devices and the draft Rules before approving the save. Once you’re 
 
 Ask your agent for one more detail.
 
-**“Tell me how many percentage points above average that room is, too.”**
+**“Update the Rule so the announcement also says how many percentage points above average that room is.”**
 
 > 🔊 **“Average humidity is 55%. The bathroom is at 65%, 10 percentage points above average.”**
 
@@ -715,7 +732,8 @@ One more expression in the existing template does the math. You can keep the sam
 Send this prompt along with the [agent guide](docs/agent-guide.md).
 
 ```text
-Read the Rules Kit guide and draft an automation using the SmartThings CLI.
+Read the Rules Kit guide and use the SmartThings CLI to check my devices.
+Then draft the following automation for the SmartThings Rules API.
 
 Whenever I turn the Humidity Report switch on or off, compare the humidity
 in the living room, bedroom, and bathroom. Have the living room speaker
