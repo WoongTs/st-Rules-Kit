@@ -29,4 +29,4 @@
 
 1. [연산 목록](../lib/preview.ts)에서 [Capability 정의](../capabilities/model.mjs)가 `compute`, `renderText`, `renderMessage`의 허용 목록을 생성한다. 문구 명령은 `none`도 허용한다. [내장 가이드](../guides/guide.mjs)의 역할별 문법을 수정할 때는 사용 설명서와 [예시 검사](../tests/slot-driver.test.mjs)도 함께 갱신한다.
 2. [Lua 시험](../tests/slots.lua)과 [TS 시험](../tests/slots.test.ts)에서 세 번째 입력, 잘못된 인자, 중첩 함수, 캐시, 반올림·비교, 단위 불일치, 문구용 별도 숫자를 확인한다. 새 실험을 할 때만 별도 실험실의 정의·가이드·판정기를 같은 버전으로 맞춘다.
-3. [배포 시](maintenance.md#업데이트) `strc.calculator`와 `strc.composer`의 열거값에 `min`, `max`가 모두 반영됐는지 확인한다. 문구 생성기 `templateSyntax.value`의 `{{mean(` 예시와 이전 `bindings.state` 전환 상태를 확인하고 실제 기기에서 3개 이상 입력 전달과 결과를 확인한다. 기존 Rule의 일괄 변경은 필요하지 않다.
+3. [배포 시](maintenance.md#업데이트) `strc.calculator`와 `strc.composer`의 열거값에 `min`, `max`가 모두 반영됐는지 확인한다. 실제 기기에 입력값을 세 개 이상 전달하고 자녀 기기의 `bindings`에서 대상 슬롯의 `state`가 변수 키와 일치하는지 확인한다. 계산 결과와 문구를 예상값과 대조하고 명령이 성공할 때마다 완료 순번이 한 번씩 증가하는지 확인한다.

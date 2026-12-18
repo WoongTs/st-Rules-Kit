@@ -27,5 +27,6 @@
 - [드라이버 설정](../driver/config.yml)은 빌드용 템플릿이다. [등록 설정](../driver/registration.json)의 `packageKey`, `networkId`, `childViews`를 빌드에 반영한다. 공개 소스는 예시 키와 빈 표시 ID 목록으로 로컬 빌드와 테스트를 지원한다.
 - 직접 등록할 때는 소유한 패키지 키와 고유한 부모 네트워크 ID를 지정한다. 기존 설치를 갱신할 때는 해당 패키지 키와 네트워크 ID, 자녀 등록 키를 유지한다. 별도 자녀 표시 ID를 쓰면 `strc-calculator`와 `strc-composer`를 함께 지정한다. 커스텀 Capability는 `strc.*`를 참조한다.
 - 두 채널이 같은 Capability 정의를 사용한다. 사용 중인 속성 형식과 명령 인자를 바꾸기 전에 이미 배포한 버전과 연결된 Rule에 미칠 영향을 먼저 확인한다. 카드 구조가 바뀌면 자녀 프로필의 표시 ID와 한영 번역도 대조한다.
-- 시험 채널에서 해당 버전과 실제 자녀의 `bindings`를 확인한다. [기존 Rule 전환](usage.md#기존-rule-전환) 순서를 따른다. 드라이버 설치 성공만으로 새 스키마 적용을 판단하지 않는다. 수식 템플릿은 기존 명령 인자를 유지한다. 문구 생성기에서 `templateSyntax.value`의 `{{mean(` 예시로 지원 여부를 확인한다.
+- 시험 채널에서 허브별로 설치된 드라이버 버전을 확인한다. 자녀 기기의 `bindings`에서 정상 배정된 슬롯의 `state`가 기대한 변수 키와 일치하는지 확인한다. 문구 생성기의 `templateSyntax.value`에 `{{mean(` 예시가 있으면 수식 템플릿을 지원한다.
+- 드라이버와 내장 가이드가 갱신돼도 허브에 새 Capability 정의가 반영되기 전에는 상태 발행에 실패할 수 있다. 이때는 [정의 전파 시간](https://community.smartthings.com/t/when-modified-custom-capabilities-are-updated-on-the-hub/245005/16)을 고려해 다시 확인한다.
 - 공개 배포는 시험을 통과한 같은 버전을 지정한다. 실제 계정·허브의 식별자, 인증 정보, Rule 원문, 실험 결과는 이 프로젝트에 보관하지 않는다.

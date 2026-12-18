@@ -122,13 +122,6 @@ int(clamp(8 + lux / 20, 8, 100))
 
 > 💡 AI 에이전트는 자동화를 작성하거나 수정할 때만 필요합니다. 방 습도를 알려 줄 때마다 토큰이나 크레딧을 쓸 필요는 없어요.
 
-<details>
-<summary>📌 1.0 사용자라면 업데이트 전에 기존 Rule과 저장값을 확인하세요</summary>
-
-기기 ID는 유지되지만 예전 값은 새 변수에 복사되지 않습니다. 기존 Rule의 명령과 결과 참조도 바꿔야 합니다. [업데이트 시 달라지는 점](docs/usage.md#10에서-업그레이드)과 [기존 Rule 전환 순서](docs/usage.md#기존-rule-전환)를 먼저 확인하세요.
-
-</details>
-
 ### 3-1 · 채널 가입
 
 [WoongT Edge Driver Channel 초대장](https://bestow-regional.api.smartthings.com/invite/wvjJz49AaNjk)을 열고 삼성 계정으로 로그인합니다. `Accept`를 누르고 대상 허브에서 `Enroll`을 선택하면 `Available Drivers`가 보입니다.
@@ -628,13 +621,6 @@ The Rule decides when to read the inputs. The child processes each command once 
 - An AI agent that can run the [SmartThings CLI](https://developer.smartthings.com/docs/sdks/cli) · [New to this? Start here](#4-build-your-first-automation)
 
 > 💡 You only need the agent to write or edit the automation. You won’t spend tokens or credits every time you check the humidity.
-
-<details>
-<summary>📌 Upgrading from 1.0? Check your Rules and saved values first.</summary>
-
-Your device IDs stay the same, but saved values don’t carry over to the new slots. You’ll also need to update the commands and result references in existing Rules. See the [upgrade notes](docs/usage.md#10에서-업그레이드) and [Rule migration steps](docs/usage.md#기존-rule-전환) in Korean.
-
-</details>
 
 #### 3-1 · Join the channel
 

@@ -88,7 +88,7 @@ This **status excerpt** shows an occupied calculator slot after a successful wri
 
 `ruleArguments` contains a serialized argument array. `bindingCheck` contains a condition. `ruleFlow` contains two Rules. Parse the corresponding `.value` string as JSON before adapting it. Each example uses its own devices and slots.
 
-**Check compatibility.** This guide covers protocol `1.1`, with Rules Kit capability version `1`. Compare the installed guide and definitions with the features you need. For example, inspect `commands.compute.arguments` for allowed operations and confirm the relevant result capability exists. Even two 1.1 installations can differ. If the field, operation or binding shape is missing, stop at a draft and report the mismatch. Older 1.0 commands and stored readings need explicit migration.
+**Check compatibility.** This guide covers protocol `1.1`, with Rules Kit capability version `1`. Compare the installed guide and definitions with the features you need. For example, inspect `commands.compute.arguments` for allowed operations and confirm the relevant result capability exists. Even two 1.1 installations can differ. If the field, operation or binding shape is missing, stop at a draft and report the mismatch.
 
 ## 4. Manage slots
 
