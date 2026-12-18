@@ -173,6 +173,28 @@ test("both README sections point to the standalone guide and English has a direc
   }
 });
 
+test("README temperature and lighting examples match the calculator in both languages",async()=>{
+  const readme=await readFile(new URL("../README.md",import.meta.url),"utf8");
+  for(const section of readme.split(/^## English\r?$/m)){
+    const gap=section.match(/^max\(a,b,c\).*min\(a,b,c\)$/m)?.[0];
+    const brightness=section.match(/^int\(clamp\(.*lux.*\)\)$/m)?.[0];
+    const calculate=(expression,unit,map)=>check("calculator","formula",[
+      ...["varA","sample",expression,"Sample",unit].map(string=>({string})),{map}
+    ]);
+    for(const [a,expected] of [[27,4],[26,3],[25.9,2.9]]){
+      const result=calculate(gap,"C",{a:{decimal:a},b:{integer:25},c:{integer:23}});
+      expect(result.published).toBeCloseTo(expected);
+    }
+    const rows=[...section.matchAll(/^\| (\d+) lux \| (\d+)% \|$/gm)];
+    expect(rows.length).toBeGreaterThan(0);
+    for(const [,lux,level] of rows){
+      expect(calculate(brightness,"%",{lux:{integer:Number(lux)}})).toMatchObject({
+        ok:true,published:Number(level),address:{result:{capability:build.ids.integer}}
+      });
+    }
+  }
+});
+
 test("agent guide fragments match the stored-value gate and preview",async()=>{
   const examples=await readExamples("agent-guide.md");
   const gate=JSON.parse(guideText.calculator.bindingCheck);

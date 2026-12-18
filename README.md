@@ -14,13 +14,48 @@ Rules Kit은 AI 에이전트가 더 다양한 SmartThings 자동화를 작성할
 거실 45%, 침실 55%, 욕실 65%라면 “우리 집 평균 습도는 55%이며, 가장 습한 곳은 65%입니다”라고 방송합니다.
 
 💡 <strong>“영화 모드를 켤 때 조명 밝기를 기억했다가 영화 모드를 끄면 원래 밝기로 복원하는 자동화를 만들어 줘.”</strong><br>
-영화를 보기 전 밝기가 65%였다면, 영화 모드를 끌 때 65%로 돌아갑니다.
+오늘은 65%, 내일은 30%. 영화를 볼 때마다 조명 밝기가 달라도 영화 모드를 끄면 **켜기 직전의 밝기**로 돌아갑니다.
 
 🌡️ <strong>“가장 더운 방과 서늘한 방의 온도가 3도 이상 차이 나면 팬을 켜는 자동화를 만들어 줘.”</strong><br>
-세 방이 27°C, 25°C, 23°C라면 가장 더운 방과 서늘한 방의 온도 차가 4°C이므로 팬이 켜집니다.
+세 방이 27°C, 25°C, 23°C라면 온도 차가 4°C이므로 팬이 켜집니다. **어느 방이 가장 덥고 서늘한지는 매번 달라도 됩니다.**
 
-📺 <strong>“거실 조도에 따라 TV 뒤 간접조명 밝기를 자동으로 조절하는 Rule을 작성해 줘.”</strong><br>
-불을 끄면 8%, 스탠드만 켜면 19%. **따로 설정한 적이 없어도요.** 조도에 맞는 밝기를 수식으로 계산합니다.
+<details>
+<summary>🌡️ 세 방의 온도 차는 어떻게 구하나요?</summary>
+
+세 방의 온도를 `a`, `b`, `c`로 전달하면 RK Calc가 가장 높은 온도에서 가장 낮은 온도를 뺍니다.
+
+```text
+max(a,b,c) - min(a,b,c)
+```
+
+Rule은 이 값이 3°C 이상이면 팬을 켭니다. 2.9°C일 때는 팬을 켜지 않고, 정확히 3°C일 때부터 켭니다.
+
+</details>
+
+📺 <strong>“거실 조도에 따라 TV 뒤 간접조명 밝기를 자동으로 조절해 줘.”</strong><br>
+예를 들어 거실이 어두울 때는 8%, 조금 밝아지면 14%, 더 밝아지면 30%. 수식 하나로 밝기를 계산하니 **조도 구간마다 자동화를 만들 필요가 없습니다.**
+
+<details>
+<summary>💡 조도에 따라 밝기를 어떻게 계산하나요?</summary>
+
+조도가 바뀌면 첫 번째 Rule이 센서 측정값을 `lux`로 RK Calc에 전달합니다. 아래 수식은 8%에서 시작해 조도가 20 lux 높아질 때마다 밝기를 1%p씩 올립니다. 밝기는 최대 100%로 제한하고 정수로 반올림합니다.
+
+```text
+int(clamp(8 + lux / 20, 8, 100))
+```
+
+| 거실 조도 | TV 간접조명 밝기 |
+| ---: | ---: |
+| 1 lux | 8% |
+| 23 lux | 9% |
+| 75 lux | 12% |
+| 127 lux | 14% |
+| 220 lux | 19% |
+| 440 lux | 30% |
+
+계산이 끝나면 두 번째 Rule이 결과를 조명에 적용합니다. 집에 맞게 최소 밝기와 조도에 따른 변화 폭을 조정할 수 있습니다.
+
+</details>
 
 ## 2. 가장 습한 방은 어디일까요?
 
@@ -486,13 +521,48 @@ Describe the automation you want, and your AI agent writes the Rules for the **S
 With the living room at 45%, the bedroom at 55%, and the bathroom at 65%, you’ll hear “The average humidity at home is 55%. The highest reading is 65%.”
 
 💡 **“Create an automation that remembers the brightness of the lights when I turn on movie mode and restores it when I turn movie mode off.”**<br>
-If the lights were at 65% when you started movie mode, turning it off brings them back to 65%.
+Start at 65% tonight and 30% tomorrow. Each time you turn movie mode off, the lights return to **the brightness they had just before you turned it on**.
 
 🌡️ **“Build an automation that turns on the fan when the warmest room is at least 3°C warmer than the coolest room.”**<br>
-With readings of 27°C, 25°C, and 23°C, the warmest and coolest rooms are 4°C apart, so the fan turns on.
+With readings of 27°C, 25°C, and 23°C, the temperature difference is 4°C, so the fan turns on. **The warmest and coolest rooms can change throughout the day.**
 
-📺 **“Write a Rule that adjusts the lights behind my TV based on how bright the living room is.”**<br>
-8% with the lights off. 19% with just a lamp on. **You never had to set either level.** One formula turns the light sensor reading into a brightness setting.
+<details>
+<summary>🌡️ How do you find the temperature difference across three rooms?</summary>
+
+Pass the three temperatures to RK Calc as `a`, `b`, and `c`. This formula subtracts the lowest reading from the highest.
+
+```text
+max(a,b,c) - min(a,b,c)
+```
+
+The Rule turns the fan on when the difference reaches 3°C. A gap of 2.9°C won’t trigger it, but exactly 3°C will.
+
+</details>
+
+📺 **“Adjust the lights behind my TV automatically based on how bright the living room is.”**<br>
+For example, the lights might start at 8% in a dark room, then rise to 14% and 30% as the room gets brighter. One formula handles the whole range, so **you don’t need a separate automation for each light level.**
+
+<details>
+<summary>💡 How does a light sensor reading translate to brightness?</summary>
+
+When the light reading changes, the first Rule sends it to RK Calc as `lux`. This formula starts at 8% and adds one percentage point for every 20 lux. It caps brightness at 100% and rounds to the nearest whole number.
+
+```text
+int(clamp(8 + lux / 20, 8, 100))
+```
+
+| Living room illuminance | TV bias light brightness |
+| ---: | ---: |
+| 1 lux | 8% |
+| 23 lux | 9% |
+| 75 lux | 12% |
+| 127 lux | 14% |
+| 220 lux | 19% |
+| 440 lux | 30% |
+
+Once the calculation finishes, the second Rule sets the lights to that brightness. You can adjust the minimum brightness and how quickly it rises to suit your room.
+
+</details>
 
 ### 2. Which room is the most humid?
 
